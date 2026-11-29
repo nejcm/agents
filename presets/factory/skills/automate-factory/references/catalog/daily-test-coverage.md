@@ -4,7 +4,7 @@
 - **Requires**: `gh` logged in; a coverage report uploaded as a CI artifact on the default branch (profile's `CI`
   or `Baselines`); without one the entry is unavailable, since running the suite here would
   execute code outside the view.
-- **Runners**: local.
+- **Runners**: local, external ticket (at `pr`, as a [ticket spec](../runners.md#external-runners) with period `day` or `week`).
 - **Input**: the latest default-branch coverage artifact and the paths changed in the last day.
   Trusted: the repo's own CI output and tracked files.
 - **Writes**: report to `.factory/reports/daily-test-coverage/<date>.md`; at `draft-pr` or
@@ -40,6 +40,21 @@ Read report.md and profile.md. For at most 3 of the riskiest gaps, add tests in 
 style that pass on the current code and would fail if the covered behaviour broke. Change no
 non-test file and no existing test. Run the profile's test recipe. Stop if no gap can be covered
 that way.
+```
+
+## Ticket
+
+The body of `.factory/tickets/daily-test-coverage.md`, with `<workflow>`, `<coverage-artifact>`,
+`<base>` and `<period>` (`day` or `week`, its `Period` line) filled; title
+`test: cover risky untested changes`:
+
+```markdown
+Download the latest successful `<workflow>` run's `<coverage-artifact>` artifact on `<base>`
+(`gh run download`) and list the paths changed on `<base>` in the last <period>. Pick at most 3 of the
+riskiest changed lines no test covers. Add tests in the repo's existing style that pass on the
+current code and would fail if the covered behaviour broke. Change no non-test file and no
+existing test. If the download fails or no gap can be covered that way, stop without pushing or
+opening a PR.
 ```
 
 ## Follow-up (attended)

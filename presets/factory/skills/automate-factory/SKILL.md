@@ -27,6 +27,10 @@ Needs `.factory/profile.md` from `setup-factory`. Without it, say so and stop.
      [`references/runners.md`](references/runners.md#analyze-command).
    - Other CLIs: `codex`, `agy` and `agent` versions and logins (`codex login status`, `agy -p /usage`,
      `agent status`).
+   - External runner: the profile's `Executor`, `Hand-off labels` and `External branches` lines.
+     With `Executor: external`, [runners.md](references/runners.md#external-runners) applies:
+     `external ticket` is a runner for entries with a `Ticket` section, `issue-pipeline` takes flow
+     `handoff` and `pr-babysitting` leaves `External branches` PRs alone.
 2. **Suggest**: read each file in [`references/catalog/`](references/catalog/). For every entry
    whose requirements the profile meets, give one line: the entry and the profile fact that makes
    it worth running ("4 open PRs with review bots", "CI failed 9 of 40 runs on main"). List the

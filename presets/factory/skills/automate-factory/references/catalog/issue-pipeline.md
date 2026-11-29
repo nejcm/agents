@@ -36,7 +36,7 @@
   `fetch_labeled <label>` for a `label` trust, and `agent_fetch_deferred <prefix>` after each
   `agent_fetch_new`; then
   [`../../assets/issue-pipeline.sh`](../../assets/issue-pipeline.sh) goes into the run script
-  after `publish`, with `<trust prefix>`, `<label>`, `<run minutes>`, `<cap>`, `<flow>`, `<verify-fixed>`, `<merge level>` and `<app>` filled, and
+  after `publish`, with `<trust prefix>`, `<label>`, `<run minutes>`, `<cap>`, `<flow>`, `<verify-fixed>`, `<merge level>`, `<app>` and, for flow `handoff`, `<handoff labels>` filled, and
   `run.sh` runs its `pipeline` in place of edit, gates and publish. Spec prompt below to
   `.factory/automations/issue-pipeline.spec.md`; no edit prompt. Per item, oldest first, at most `cap`
   per run and one per feature: claim, a tool-less spec-writer checked by `check_items.py --spec`,
@@ -64,9 +64,16 @@
   comment, through the same destination and `linked.tsv` dedupe as a link; no branch, PR or
   ticket. `fixed` items follow `verify_fixed` either way. With `verify_fixed` `off`, a `fixed` item
   is skipped with reason `verdict` and uses no cap or feature slot. Any other value of either fails
-  the run before any stage.
+  the run before any stage. Under `flow` `handoff` a selected item
+  gets no stage, branch or PR: an `err-` item gets the spec and its ticket as above; then the GitHub
+  issue, or that ticket, gets `handoff_labels` for a label-watching runner to pick up, the item
+  ends `outcome=delegated reason=handoff`, and `linked.tsv` records `<id> handoff` so a rerun skips
+  it. A non-GitHub item is skipped `not-github`. `fixed` items follow `verify_fixed` as before.
+  With the profile's `Executor: external` ([external runners](../runners.md#external-runners)),
+  `fix` and `repro-only` fail the run before any stage; only `handoff` runs.
 - **Choices**: where to post at `comment`. At `draft-pr`: `run_minutes` (the
-  profile's pipeline budget, default 240); `cap` (its item count, default 3); `flow`, `fix` (default) or `repro-only`;
+  profile's pipeline budget, default 240); `cap` (its item count, default 3); `flow`, `fix` (default), `repro-only` or `handoff`
+  (`<handoff labels>`: the profile's `Hand-off labels`, comma-separated);
   `verify_fixed`, `on` (default) or `off`; `trust`, one array element per `Fetch` line with
   `trust trusted` (alone or with a label): `#` for `gh`, else its prefix, `trust=()` for none; `label`, the
   `label` name of the `gh` line's trust, or empty; `allow` globs; `reviewers`, the `review` stage's
@@ -123,7 +130,8 @@ retried, and an item's one comment is the only thing its issue hears.
   each item (the rest end `deferred` `ledger` and the run fails) and, for `pushed.tsv`, before the
   push.
 - **Claim**: an existing claim, any same-repo PR or a remote `factory/fix-<id>` skips the item.
-- **`tickets.tsv`**: `<group id> <issue number>` for an `err-` item, filed after verify with
+- **`tickets.tsv`**: `<group id> <issue number>` for an `err-` item, filed after verify (under
+  flow `handoff`, after the spec) with
   `spec.md` plus the `fix-issues-error: <group id>` line as body. A later failure leaves the
   ticket, reused next run.
 - **`pushed.tsv`**: `<id> <commit> issue-pipeline <base>` after the push. A row with no PR gets
@@ -135,7 +143,8 @@ retried, and an item's one comment is the only thing its issue hears.
   to H6 at most.
 - **`linked.tsv`**: `<id> <value>` after the item's comment, sent or not; a row stops any later
   comment for that item. The value is the PR URL for a link, the fix commit in verify mode, the
-  run's base commit for a reproduction, or `escalated`.
+  run's base commit for a reproduction, `escalated`, or `handoff` once flow `handoff` labelled it
+  (no comment is sent then; the runner that picks it up reports on its own).
 - **Reproduced, then blocked**: under `flow` `fix`, a reproduced item that ends `blocked` at fix,
   gates, verify or review, so with nothing pushed, gets the `repro-only` comment (spec and repro
   record) naming the step the automated fix stopped at, through the same destination, checks

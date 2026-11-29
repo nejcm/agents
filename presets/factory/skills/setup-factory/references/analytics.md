@@ -9,7 +9,9 @@ Needs no earlier phase.
    `--since`, so the baseline covers all local history.
 2. Its report lands at `.factory/reports/<YYYY-MM-DD>-agents.md`. Its `.gitignore` proposal
    follows this skill's write rule.
-3. Do not open transcripts to explain the numbers. Struggles behind them are `retro`'s job.
+3. On a re-run whose profile `Interview` records a `Run log`, ask the user to save its output to
+   a file and pass it as `--runs-log`; copy the section's weekly rows to the profile.
+4. Do not open transcripts to explain the numbers. Struggles behind them are `retro`'s job.
 
 ## Output
 

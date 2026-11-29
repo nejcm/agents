@@ -503,6 +503,53 @@ def render_runs(runs):
     return out + [""]
 
 
+RUN_LOG_SCHEMA = 1
+
+
+def run_log(path, since):
+    recs = load(path, new_stats())
+    if recs is None:
+        sys.exit("agent_analytics: run log is unreadable")
+    weeks, repos, skipped = collections.OrderedDict(), set(), 0
+    for rec in recs:
+        try:
+            done = datetime.datetime.fromisoformat(text(rec.get("finished_at")).replace("Z", "+00:00"))
+        except (AttributeError, ValueError):
+            done = None
+        if type(rec.get("schema")) is not int or rec["schema"] != RUN_LOG_SCHEMA or not done or not done.tzinfo:
+            skipped += 1
+            continue
+        done = done.astimezone(datetime.timezone.utc)
+        if since and done.date().isoformat() < since:
+            continue
+        year, week, _ = done.isocalendar()
+        w = weeks.setdefault(f"{year}-W{week:02d}", {"runs": 0, "merged": 0, "parked": 0, "cost": 0.0, "costed": 0})
+        w["runs"] += 1
+        w["merged"] += rec.get("merged") is True
+        w["parked"] += rec.get("parked") is True
+        w["costed"] += is_num(rec.get("cost_usd"))
+        w["cost"] += num(rec.get("cost_usd"))
+        if re.fullmatch(r"[A-Za-z0-9._-]{1,100}/[A-Za-z0-9._-]{1,100}", str(rec.get("repo"))):
+            repos.add(rec["repo"])
+    return dict(sorted(weeks.items())), sorted(repos), skipped
+
+
+def render_run_log(log):
+    weeks, repos, skipped = log
+    out = ["## Run log", "", f"From `--runs-log` (schema {RUN_LOG_SCHEMA}): one line per finished run, by ISO week of its finish.", ""]
+    if not weeks:
+        out.append("- No finished runs in the period.")
+    else:
+        out += ["| Week | Runs | Merged | Parked | Cost, USD |", "| --- | ---: | ---: | ---: | ---: |"]
+        for week, w in weeks.items():
+            cost = f"{w['cost']:.2f}" if w["costed"] else "unavailable"
+            out.append(f"| {week} | {w['runs']} | {w['merged']} | {w['parked']} | {cost} |")
+        out += ["", f"- Repos in the log: {', '.join(repos) or 'none'}."]
+    if skipped:
+        out.append(f"- Lines skipped (not schema {RUN_LOG_SCHEMA}, or no valid `finished_at`): {skipped}.")
+    return out + [""]
+
+
 def shape(value, key=None, parent=None):
     if key == "type" and isinstance(value, str):
         return value if value in KNOWN_TYPES else "?"
@@ -558,7 +605,7 @@ def merged_links(stats, merged):
     return linked_sessions, len(linked_prs)
 
 
-def render(repo, since_label, stats, merged, runs=None):
+def render(repo, since_label, stats, merged, runs=None, log=None):
     rows = [
         ("Sessions", None, "sessions"),
         ("Subagent transcripts", "subagents", "subagents"),
@@ -583,6 +630,7 @@ def render(repo, since_label, stats, merged, runs=None):
         "Totals only. Factory runs come from their run records; they keep no transcript.",
         "",
         *render_runs(runs),
+        *(render_run_log(log) if log else []),
         "## Sessions",
         "",
         "From transcript counter fields. Totals sum the harnesses where a metric is available.",
@@ -663,6 +711,7 @@ def main(argv=None):
     ap.add_argument("--repo", default=default_repo(), help="repo root (default: cwd)")
     ap.add_argument("--since", help="YYYY-MM-DD; only transcripts modified on or after it")
     ap.add_argument("--merged", help="file or - with JSON from `gh pr list --state merged --json url,headRefName,isCrossRepository`")
+    ap.add_argument("--runs-log", metavar="FILE", help="another runner's run log, NDJSON in the run-log format (references/run-log.md)")
     ap.add_argument("--shape", metavar="FILE", help="print one transcript's record structure (keys, known types, value types) and exit")
     ap.add_argument("--home", default=os.path.expanduser("~"), help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
@@ -681,7 +730,8 @@ def main(argv=None):
     }
     since_label = f"transcripts modified since {args.since}" if args.since else "all local transcripts"
     runs = factory_runs(args.repo, args.since)
-    sys.stdout.write(render(os.path.realpath(args.repo), since_label, stats, merged, runs))
+    log = run_log(args.runs_log, args.since) if args.runs_log else None
+    sys.stdout.write(render(os.path.realpath(args.repo), since_label, stats, merged, runs, log))
     if any(drift(name, stats[name]) for name in HARNESSES):
         sys.stderr.write("agent_analytics: format drift detected; see the report's Format drift section\n")
         return DRIFT_EXIT

@@ -1,13 +1,15 @@
 # issue-pipeline at draft-pr: inserted into run.sh after publish; run.sh then calls pipeline.
 trust=("<trust prefix>") label="<label>" run_minutes="<run minutes>" app="<app>" cap="<cap>"
 flow="<flow>" verify_fixed="<verify-fixed>"
+# Flow handoff only: the profile's hand-off labels, comma-separated, that a label-watching runner picks up.
+handoff_labels="<handoff labels>"
 # Reviewers: <cli>:<model>[@effort] picks, best other than the fix's. merge_level draft, ready or merge (needs 2+ reviewers).
 reviewers=(claude:sonnet) merge_level="<merge level>"
 # Disclosures that keep a PR draft and unmerged at any merge_level: test-change, dependency, refactor.
 needs_human=(test-change dependency refactor)
 for m in "${reviewers[@]}"; do check_model "$m"; done
 for m in spec:none reproduce:exec fix:write verify:exec; do
-  case $flow/$verify_fixed/${m%:*} in repro-only/*/fix | repro-only/off/verify) continue ;; esac
+  case $flow/$verify_fixed/${m%:*} in repro-only/*/fix | repro-only/off/verify | handoff/*/reproduce | handoff/*/fix | handoff/off/verify) continue ;; esac
   confirm "${m%:*}" "$(pick "${m%:*}")" "${m#*:}"
 done
 # A user skill (its directory name in skills) in place of a built-in stage; gates, writes and this script stay.
@@ -276,6 +278,22 @@ escalate() {
   finish escalated "$why"
 }
 
+# Flow handoff: another runner fixes it. An err- item gets its ticket, then the issue gets the hand-off labels; no branch or PR.
+hand_item() {
+  local n=$id
+  [ -z "$(row "$fx/linked.tsv" "$id")" ] || finish skipped linked
+  case $id in
+    err-*) step=spec; spec_item ;;
+    *[!0-9]*) finish skipped not-github ;;
+  esac
+  step=ticket
+  [ "${FACTORY_DRY_RUN:-0}" != 1 ] || finish deferred dry-run
+  [[ $id != err-* ]] || { ticket_item; n=$ticket; }
+  gh issue edit "$n" --repo "$repo" --add-label "$handoff_labels" > /dev/null
+  printf '%s handoff\n' "$id" >> "$fx/linked.tsv"
+  finish delegated handoff
+}
+
 # One comment with the spec and repro record, then stop. $1 what became of the fix, default repro-only.
 repro_item() {
   step=link
@@ -443,6 +461,7 @@ run_item() {
     'Prefer existing code and the standard library; add a package only for substantial functionality, with one line in fix.md per new package: dependency: <name> <why not in-house>.' > "$item/bans.fix.md"
   { awk '/^## /{p = $0 == "## Run"} p' .factory/profile.md; grep '^- Scripts: ' .factory/profile.md || true; } > "$item/run.md"
   [ -z "$3" ] || verify_item "$3"
+  [ "$flow" != handoff ] || hand_item
   [ "$flow" = fix ] || commentable
 
   step=spec
@@ -700,7 +719,11 @@ pipeline() {
   local -A clear=()
   runview=$view report=$out/$day.md start=$(git rev-parse "$ref")
   [[ $cap =~ ^[1-9][0-9]*$ ]] || block "cap $cap is not a positive whole number"
-  [[ $flow =~ ^(fix|repro-only)$ ]] || block "flow $flow is not fix or repro-only"
+  local labels_re='^[^,<>]+(,[^,<>]+)*$'
+  [[ $flow =~ ^(fix|repro-only|handoff)$ ]] || block "flow $flow is not fix or repro-only (or handoff)"
+  ! grep -Eq '^- Executor: external( |$)' .factory/profile.md || [ "$flow" = handoff ] ||
+    block "the profile's executor is external: flow $flow overlaps the runner that fixes this repo's issues; use flow handoff"
+  [ "$flow" != handoff ] || [[ $handoff_labels =~ $labels_re ]] || block "hand-off labels $handoff_labels are not comma-separated label names"
   [[ $verify_fixed =~ ^(on|off)$ ]] || block "verify-fixed $verify_fixed is not on or off"
   [[ $merge_level =~ ^(draft|ready|merge)$ ]] || block "merge_level $merge_level is not draft, ready or merge"
   [ "$merge_level" != merge ] || [ ${#reviewers[@]} -ge 2 ] || block "merge_level merge needs at least 2 reviewers"

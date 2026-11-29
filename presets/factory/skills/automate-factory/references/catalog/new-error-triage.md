@@ -52,3 +52,8 @@ The user picks `new-bug` groups and runs `fix-issues`: "Continue from
 the user confirms, then reproduces and fixes under the ticket's number or `<prefix>-<id>`. This entry
 never files tickets or opens PRs; a group reaches one unattended only through `issue-pipeline` at
 `draft-pr` with its `err-` source trusted; it files the ticket after verify and review, before the push.
+
+With the profile's `Executor: external` ([external runners](../runners.md#external-runners)), the
+follow-up files the ticket for each confirmed group with the profile's `Hand-off labels` and stops:
+the external runner reproduces and fixes it. Unattended, a group reaches it only through
+`issue-pipeline` flow `handoff`, which files and labels it, and opens no PR.
