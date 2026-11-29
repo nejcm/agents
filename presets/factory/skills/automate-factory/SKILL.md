@@ -27,6 +27,10 @@ Needs `.factory/profile.md` from `setup-factory`. Without it, say so and stop.
      [`references/runners.md`](references/runners.md#analyze-command).
    - Other CLIs: `codex`, `agy` and `agent` versions and logins (`codex login status`, `agy -p /usage`,
      `agent status`).
+   - Tender: `.tender/` at the repo root, with the profile's `Tender` section for its checkout and
+     ready labels. When present, [runners.md](references/runners.md#tender) applies: `tender` is a
+     runner for entries that list it, `issue-pipeline` takes flow `ticket` and `pr-babysitting`
+     leaves `agent/*` PRs alone.
 2. **Suggest**: read each file in [`references/catalog/`](references/catalog/). For every entry
    whose requirements the profile meets, give one line: the entry and the profile fact that makes
    it worth running ("4 open PRs with review bots", "CI failed 9 of 40 runs on main"). List the

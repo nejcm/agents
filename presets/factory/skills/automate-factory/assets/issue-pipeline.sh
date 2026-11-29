@@ -1,13 +1,15 @@
 # issue-pipeline at draft-pr: inserted into run.sh after publish; run.sh then calls pipeline.
 trust=("<trust prefix>") label="<label>" run_minutes="<run minutes>" app="<app>" cap="<cap>"
 flow="<flow>" verify_fixed="<verify-fixed>"
+# Flow ticket only: tender's ready labels, comma-separated, that hand an issue to tender.
+tender_ready="<ready labels>"
 # Reviewers: <cli>:<model>[@effort] picks, best other than the fix's. merge_level draft, ready or merge (needs 2+ reviewers).
 reviewers=(claude:sonnet) merge_level="<merge level>"
 # Disclosures that keep a PR draft and unmerged at any merge_level: test-change, dependency, refactor.
 needs_human=(test-change dependency refactor)
 for m in "${reviewers[@]}"; do check_model "$m"; done
 for m in spec:none reproduce:exec fix:write verify:exec; do
-  case $flow/$verify_fixed/${m%:*} in repro-only/*/fix | repro-only/off/verify) continue ;; esac
+  case $flow/$verify_fixed/${m%:*} in repro-only/*/fix | repro-only/off/verify | ticket/*/reproduce | ticket/*/fix | ticket/off/verify) continue ;; esac
   confirm "${m%:*}" "$(pick "${m%:*}")" "${m#*:}"
 done
 # A user skill (its directory name in skills) in place of a built-in stage; gates, writes and this script stay.
@@ -276,6 +278,22 @@ escalate() {
   finish escalated "$why"
 }
 
+# Flow ticket: tender fixes it. An err- item gets its ticket, then the issue gets tender's ready labels; no branch or PR.
+hand_item() {
+  local n=$id
+  [ -z "$(row "$fx/linked.tsv" "$id")" ] || finish skipped linked
+  case $id in
+    err-*) step=spec; spec_item ;;
+    *[!0-9]*) finish skipped not-github ;;
+  esac
+  step=ticket
+  [ "${FACTORY_DRY_RUN:-0}" != 1 ] || finish deferred dry-run
+  [[ $id != err-* ]] || { ticket_item; n=$ticket; }
+  gh issue edit "$n" --repo "$repo" --add-label "$tender_ready" > /dev/null
+  printf '%s tender\n' "$id" >> "$fx/linked.tsv"
+  finish delegated tender
+}
+
 # One comment with the spec and repro record, then stop. $1 what became of the fix, default repro-only.
 repro_item() {
   step=link
@@ -443,6 +461,7 @@ run_item() {
     'Prefer existing code and the standard library; add a package only for substantial functionality, with one line in fix.md per new package: dependency: <name> <why not in-house>.' > "$item/bans.fix.md"
   { awk '/^## /{p = $0 == "## Run"} p' .factory/profile.md; grep '^- Scripts: ' .factory/profile.md || true; } > "$item/run.md"
   [ -z "$3" ] || verify_item "$3"
+  [ "$flow" != ticket ] || hand_item
   [ "$flow" = fix ] || commentable
 
   step=spec
@@ -700,7 +719,14 @@ pipeline() {
   local -A clear=()
   runview=$view report=$out/$day.md start=$(git rev-parse "$ref")
   [[ $cap =~ ^[1-9][0-9]*$ ]] || block "cap $cap is not a positive whole number"
-  [[ $flow =~ ^(fix|repro-only)$ ]] || block "flow $flow is not fix or repro-only"
+  local ready_re='^[^,<>]+(,[^,<>]+)*$'
+  [[ $flow =~ ^(fix|repro-only|ticket)$ ]] || block "flow $flow is not fix or repro-only (or ticket, with tender)"
+  if [ -d .tender ]; then
+    [ "$flow" = ticket ] || block "tender runs this repo (.tender/): flow $flow overlaps it; use flow ticket"
+    [[ $tender_ready =~ $ready_re ]] || block "ready labels $tender_ready are not comma-separated label names"
+  else
+    [ "$flow" != ticket ] || block "flow ticket needs tender (.tender/)"
+  fi
   [[ $verify_fixed =~ ^(on|off)$ ]] || block "verify-fixed $verify_fixed is not on or off"
   [[ $merge_level =~ ^(draft|ready|merge)$ ]] || block "merge_level $merge_level is not draft, ready or merge"
   [ "$merge_level" != merge ] || [ ${#reviewers[@]} -ge 2 ] || block "merge_level merge needs at least 2 reviewers"

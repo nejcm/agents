@@ -443,7 +443,8 @@ and the PR lookup read the destination. A gate failure exits 1 and publishes not
 
 `issue-pipeline` at `draft-pr` passes only when the log shows one item's
 `<id> repro: outcome=reproduced` or `<id> repro: outcome=not-reproduced` line and no `gate:` line;
-`pipeline: no candidates` is not a pass. A reproduced item goes on through fix, gates, verify and
+`pipeline: no candidates` is not a pass. Under flow `ticket` no stage reproduces, so the line is
+`dry run: <id> deferred dry-run` instead (an `err-` item has run its spec, a GitHub issue nothing). A reproduced item goes on through fix, gates, verify and
 review in the dry run, so a block at any of them (a `gate:` line, `dry run: <id> blocked <stage>`)
 fails the smoke run. With no pending item, the user files a canary: a trusted
 or labelled issue describing behaviour that works, so the expected line is `not-reproduced`. The
@@ -453,3 +454,39 @@ dry run records every selected item as `deferred`, so the first real run process
 `<id> verify: outcome=confirmed`, a review skill `<id> review:` lines. Those last three need a
 canary that reproduces (a real open bug); without one the entry stays `proposed`, or runs with
 the built-in stage if the user drops the swap.
+
+## Tender
+
+Optional. When `.tender/` exists at the repo root, [tender](../../setup-factory/references/tender.md)
+runs this repo's fixing tickets, and the run scripts check for it at run time (they run from the
+repo root). Without it, nothing here applies.
+
+- `issue-pipeline` must use flow `ticket` and `pr-babysitting` skips `agent/*` branches; see
+  their entries.
+- **Intake rule**: an entry whose `Runners` list `tender` may run as a tender intake rule instead
+  of an oncue job, at the user's choice. Tender files one ticket per period and works it in its
+  own sandboxed session, so the entry gets no `.factory/automations/<entry>.sh`, no oncue job and
+  no smoke run, and its cost is in tender's run log, not in `runs.jsonl`. Copy
+  [`../assets/tender-intake.ts`](../assets/tender-intake.ts) to
+  `.tender/intake/factory-<entry>.ts` (`chmod +x`) and write `.tender/intake/factory-<entry>.md`:
+  first line `# <title>` from the entry's `Tender ticket`, then its body with placeholders
+  filled. Add the rule to `.tender/config.yaml` as a proposed diff:
+
+  ```yaml
+  intake:
+    - name: factory-<entry>
+      run: .tender/intake/factory-<entry>.ts
+      args: [day]                      # week for a weekly entry
+      every: 1d
+      maxPerRun: 1
+      labels: [factory-<entry>]
+      autoLabel: [{ kind: recurring }]
+      recheck: false
+  ```
+
+  The key is `factory-<entry>:<first day of the period>`, so tender files once per period. Then
+  run `bun <tender checkout>/tender.ts check .` and print for the user, without running or
+  editing them: `gh label create factory-<entry> --repo <owner/repo>` (tender files nothing with
+  a missing label) and the line `"<owner/repo>:factory-<entry>"` for `intake.enabled` in their
+  host's `tender.json`. Record the entry's runner as `tender intake factory-<entry>`.
+- Entries that end in a report stay on oncue: every tender ticket ends in a PR.

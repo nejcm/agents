@@ -97,6 +97,7 @@ Updated: <YYYY-MM-DD> (analytics)
 - Failed tool calls: <harness> <n> of its <n> tool calls; retries <n>; escalations <n>
 - Sessions per merged PR: <n / unavailable: reason>
 - Unavailable: <harness>: <metrics>
+- Tender runs: <week>: <n> attempts, <n> merged, <n> parked ... / not read
 
 ## Baselines
 Updated: <YYYY-MM-DD> (baselines) at <short SHA>
@@ -107,20 +108,30 @@ Updated: <YYYY-MM-DD> (baselines) at <short SHA>
 - Bundle size: <bytes> from artifact `<name>`, run <id> at <SHA> / unavailable: <reason>
 - Local build / test: <s> (<warm or cold>) / unavailable: <reason>
 
+## Tender
+Updated: <YYYY-MM-DD> (tender)
+
+- Tender: <runs this repo (`.tender/`, user, interview) / not used (no .tender/, user, interview)>
+- Checkout: <path to tender.ts> (user, interview)
+- Ready labels: <label,label> (user, interview)
+- Hub: <URL, token env var `<NAME>` / none> (user, interview)
+- Config: `.tender/config.yaml` <proposed / applied / unchanged>; keys <criticalPaths scopes ...>;
+  `tender.ts check` <exit 0 / exit <n>: <first error line>> <YYYY-MM-DD>
+
 ## Automations
 Updated: <YYYY-MM-DD> (automate-factory)
 
 - Runners: oncue <node / bun> <version>, backend <systemd / launchd / none: error>, isolated analyze
   <Claude Code version / no: reason; managed policy confirmed none <yes/no>>, codex <version, `codex login status` ok / no>,
   agy <version, `agy -p /usage` ok / no>, agent <version, `agent status` logged in / no>
-- <entry>: <runner>, schedule <oncue schedule JSON>; models default <cli:model[@effort]>[, <stage>
+- <entry>: <runner, or `tender intake factory-<entry>`>, schedule <oncue schedule JSON>; models default <cli:model[@effort]>[, <stage>
   <cli:model[@effort]> ...]; confirmed <stage>=<cli:model> ... <YYYY-MM-DD> / none (non-Claude picks on exec or
   write stages outside an isolated Environment, and on analyze or spec at weak isolation); extra skills <dirs / none>; trigger <schedule / changes / workflow: <what starts it>>
   (`security-review`, `maintain-verification`) or <schedule / watch> (`failed-ci-triage`, `pr-babysitting`; for
   watch: interval <n>, daily_cap <n>, window <days HH:MM-HH:MM / none>, notify <command / none>; drafts <skip /
   include> for `pr-babysitting`); level <report / comment / draft-pr / pr>; files <paths>; smoke
   run <YYYY-MM-DD> <pass / fail: error>; status <active / active (unexercised) / proposed / failed: reason>; for
-  `issue-pipeline` at draft-pr: flow <fix / repro-only>, verify_fixed <on / off>, reviewers
+  `issue-pipeline` at draft-pr: flow <fix / repro-only / ticket>, verify_fixed <on / off>, reviewers
   <cli:model[@effort] ...>, merge_level <draft / ready / merge>, needs_human <test-change dependency refactor>
 - <entry> stage <triage / reproduce / fix / verify / review>: <skill dir>; confirmed <YYYY-MM-DD>;
   smoke run <YYYY-MM-DD> <pass / fail: error>. No line: the built-in stage.

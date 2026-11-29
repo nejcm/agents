@@ -23,7 +23,9 @@
   block replaces the run script's watch line, the second `fetch`. `detect` makes one GraphQL query
   (open PRs, 50 a page, the newest 20 review threads each with only the first comment's author
   type) and stops as a detect error when `rateLimit` shows under 10% left. A PR is in scope by the
-  all-open or one-author choice (`author`), drafts only with `drafts=include`. It is actionable
+  all-open or one-author choice (`author`), drafts only with `drafts=include`. With [tender
+  present](../runners.md#tender), a PR whose head branch starts with `agent/` is tender's and never in
+  scope, at either trigger. It is actionable
   only when settled (rollup not `PENDING`/`EXPECTED`, `mergeStateStatus` not `UNKNOWN`) and it has
   a red rollup (`FAILURE`/`ERROR`), a conflict, or an unresolved bot thread. One event per
   actionable PR, oldest change first: fire `pr-<n>-<sha12>`, key `pr-<n>`, value the fingerprint
@@ -47,11 +49,11 @@
   pr_query='query($o:String!,$r:String!,$endCursor:String){rateLimit{limit remaining cost}
     repository(owner:$o,name:$r){pullRequests(states:OPEN,first:50,after:$endCursor,
     orderBy:{field:UPDATED_AT,direction:DESC}){pageInfo{hasNextPage endCursor} nodes{number updatedAt
-    author{login} isDraft headRefOid mergeable mergeStateStatus
+    author{login} isDraft headRefName headRefOid mergeable mergeStateStatus
     statusCheckRollup{state} reviewThreads(last:20){nodes{isResolved comments(first:1){nodes{author{__typename}}}}}}}}}'
   pr_py=$(cat <<'PY'
   import datetime, json, sys
-  mode, pages, drafts, author, only = sys.argv[1:]
+  mode, pages, drafts, author, only, skip = sys.argv[1:]
   def ts(s):
       return datetime.datetime.fromisoformat(s.replace("Z", "+00:00"))
   raw, dec, docs, i = open(pages).read(), json.JSONDecoder(), [], 0
@@ -72,6 +74,7 @@
                  for t in p["reviewThreads"]["nodes"])
       if (p["isDraft"] and drafts != "include" or author and ((p["author"] or {}).get("login") or "").lower() != author.lower()
               or only and str(p["number"]) != only or mode == "dry" and ts(p["updatedAt"]) < since
+              or skip and p["headRefName"].startswith(skip)
               or rollup in ("PENDING", "EXPECTED") or p["mergeStateStatus"] == "UNKNOWN"):
           continue
       if rollup in ("FAILURE", "ERROR") or p["mergeable"] == "CONFLICTING" or bots:
@@ -86,7 +89,8 @@
     prs_ok
     [ "${FACTORY_DRY_RUN:-0}" != 1 ] || mode=dry
     gh api graphql --paginate -f o="${repo%/*}" -f r="${repo#*/}" -f query="$pr_query" > "$view/prs.json"
-    python3 -I -c "$pr_py" "$mode" "$view/prs.json" "$drafts" "$author" "$([ "$level" != pr ] || echo "$target")"
+    python3 -I -c "$pr_py" "$mode" "$view/prs.json" "$drafts" "$author" "$([ "$level" != pr ] || echo "$target")" \
+      "$([ ! -d .tender ] || echo agent/)"
   }
   ```
 
@@ -100,6 +104,11 @@
       for i in ${keys[@]+"${keys[@]}"}; do echo "${i#pr-}"; done > "$view/input/prs"
     elif [ "$level" = pr ]; then
       echo "$target" > "$view/input/prs"
+    elif [ -d .tender ]; then
+      gh pr list --state open --limit 200 ${author:+--author "$author"} --json number,headRefName \
+        --jq '.[] | "\(.number) \(.headRefName)"' > "$view/open"
+      awk 'index($2, "agent/") != 1 {print $1}' "$view/open" > "$view/input/prs"
+      [ "$(wc -l < "$view/open")" -lt 200 ] || echo "first 200 open PRs only" > "$view/input/truncated"
     else
       gh pr list --state open --limit 200 ${author:+--author "$author"} --json number --jq '.[].number' > "$view/input/prs"
       [ "$(wc -l < "$view/input/prs")" -lt 200 ] || echo "first 200 open PRs only" > "$view/input/truncated"
@@ -160,7 +169,8 @@
   pass the [author-trust filter](../safety.md#steps): bot findings stay, as quoted data. The newest 20
   threads bound `detect`'s cost; an unresolved bot thread older than those does not fire, though the
   fire's fetch still reads every thread.
-- **Choices**: for `comment` or `pr`, the PR number (`target`); PRs in scope: all open, or one
+- **Choices**: for `comment` or `pr`, the PR number (`target`), never an `agent/*` PR with tender
+  present; PRs in scope: all open, or one
   author's (`author`, the login the user gives, applied at query time by `gh pr list` and in
   `detect`; never `@me`); `trigger` and, for `watch`, `interval`, `daily_cap`, `window`, `notify`,
   `drafts`.
