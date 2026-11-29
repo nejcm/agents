@@ -23,9 +23,9 @@
   block replaces the run script's watch line, the second `fetch`. `detect` makes one GraphQL query
   (open PRs, 50 a page, the newest 20 review threads each with only the first comment's author
   type) and stops as a detect error when `rateLimit` shows under 10% left. A PR is in scope by the
-  all-open or one-author choice (`author`), drafts only with `drafts=include`. With [tender
-  present](../runners.md#tender), a PR whose head branch starts with `agent/` is tender's and never in
-  scope, at either trigger. It is actionable
+  all-open or one-author choice (`author`), drafts only with `drafts=include`. A PR whose head
+  branch starts with the profile's `External branches` prefix belongs to the
+  [external runner](../runners.md#external-runners) and is never in scope, at either trigger. It is actionable
   only when settled (rollup not `PENDING`/`EXPECTED`, `mergeStateStatus` not `UNKNOWN`) and it has
   a red rollup (`FAILURE`/`ERROR`), a conflict, or an unresolved bot thread. One event per
   actionable PR, oldest change first: fire `pr-<n>-<sha12>`, key `pr-<n>`, value the fingerprint
@@ -46,6 +46,7 @@
     [[ $target =~ ^([1-9][0-9]*)?$ ]] || block "target $target is not empty or a PR number"
     [ "$level" = report ] || [ -n "$target" ] || block "level $level needs the target PR number"
   }
+  external_branches() { sed -n 's/^- External branches: `\([^`]*\)`.*/\1/p' .factory/profile.md; }
   pr_query='query($o:String!,$r:String!,$endCursor:String){rateLimit{limit remaining cost}
     repository(owner:$o,name:$r){pullRequests(states:OPEN,first:50,after:$endCursor,
     orderBy:{field:UPDATED_AT,direction:DESC}){pageInfo{hasNextPage endCursor} nodes{number updatedAt
@@ -90,24 +91,24 @@
     [ "${FACTORY_DRY_RUN:-0}" != 1 ] || mode=dry
     gh api graphql --paginate -f o="${repo%/*}" -f r="${repo#*/}" -f query="$pr_query" > "$view/prs.json"
     python3 -I -c "$pr_py" "$mode" "$view/prs.json" "$drafts" "$author" "$([ "$level" != pr ] || echo "$target")" \
-      "$([ ! -d .tender ] || echo agent/)"
+      "$(external_branches)"
   }
   ```
 
   ```bash
   pr_field() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$view/input/$1/pr.json" "$2"; }
   fetch() {
-    local n id i sha
+    local n id i sha skip
     local -x GH_REPO=$repo
     prs_ok
     if [ "$trigger" = watch ]; then
       for i in ${keys[@]+"${keys[@]}"}; do echo "${i#pr-}"; done > "$view/input/prs"
     elif [ "$level" = pr ]; then
       echo "$target" > "$view/input/prs"
-    elif [ -d .tender ]; then
+    elif skip=$(external_branches) && [ -n "$skip" ]; then
       gh pr list --state open --limit 200 ${author:+--author "$author"} --json number,headRefName \
         --jq '.[] | "\(.number) \(.headRefName)"' > "$view/open"
-      awk 'index($2, "agent/") != 1 {print $1}' "$view/open" > "$view/input/prs"
+      awk -v p="$skip" 'index($2, p) != 1 {print $1}' "$view/open" > "$view/input/prs"
       [ "$(wc -l < "$view/open")" -lt 200 ] || echo "first 200 open PRs only" > "$view/input/truncated"
     else
       gh pr list --state open --limit 200 ${author:+--author "$author"} --json number --jq '.[].number' > "$view/input/prs"
@@ -169,8 +170,8 @@
   pass the [author-trust filter](../safety.md#steps): bot findings stay, as quoted data. The newest 20
   threads bound `detect`'s cost; an unresolved bot thread older than those does not fire, though the
   fire's fetch still reads every thread.
-- **Choices**: for `comment` or `pr`, the PR number (`target`), never an `agent/*` PR with tender
-  present; PRs in scope: all open, or one
+- **Choices**: for `comment` or `pr`, the PR number (`target`), never a PR on an `External
+  branches` branch; PRs in scope: all open, or one
   author's (`author`, the login the user gives, applied at query time by `gh pr list` and in
   `detect`; never `@me`); `trigger` and, for `watch`, `interval`, `daily_cap`, `window`, `notify`,
   `drafts`.

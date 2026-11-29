@@ -63,7 +63,13 @@ the items the user selected. Skip the phase when there are no gaps.
    (`automate-factory` asks it per stage).
 8. **Risk paths**: phase 1's proposed globs, for the user to edit and confirm; they decide when
    `security-review` runs only on risky changes.
-9. **Contradictions**: each conflict from phase 1, with both sources named.
+9. **External runner**: whether another runner, one that watches a label and works each ticket
+   in its own session, fixes this repo's issues (`Executor: external`; default `factory`). If so:
+   the labels that hand it an issue, the head-branch prefix of its PRs, and the URL of its
+   [run log](../../agent-analytics/references/run-log.md) with the name of the env var holding
+   its token, never the value. What changes is in automate-factory's
+   [external runners](../../automate-factory/references/runners.md#external-runners).
+10. **Contradictions**: each conflict from phase 1, with both sources named.
 
 ## Output
 

@@ -53,7 +53,7 @@ the user confirms, then reproduces and fixes under the ticket's number or `<pref
 never files tickets or opens PRs; a group reaches one unattended only through `issue-pipeline` at
 `draft-pr` with its `err-` source trusted; it files the ticket after verify and review, before the push.
 
-With [tender present](../runners.md#tender), the follow-up files the ticket for each confirmed
-group with tender's ready labels and stops: tender reproduces and fixes it. Unattended, a group
-reaches tender only through `issue-pipeline` flow `ticket`, which files and labels it, and opens no
-PR.
+With the profile's `Executor: external` ([external runners](../runners.md#external-runners)), the
+follow-up files the ticket for each confirmed group with the profile's `Hand-off labels` and stops:
+the external runner reproduces and fixes it. Unattended, a group reaches it only through
+`issue-pipeline` flow `handoff`, which files and labels it, and opens no PR.

@@ -443,7 +443,7 @@ and the PR lookup read the destination. A gate failure exits 1 and publishes not
 
 `issue-pipeline` at `draft-pr` passes only when the log shows one item's
 `<id> repro: outcome=reproduced` or `<id> repro: outcome=not-reproduced` line and no `gate:` line;
-`pipeline: no candidates` is not a pass. Under flow `ticket` no stage reproduces, so the line is
+`pipeline: no candidates` is not a pass. Under flow `handoff` no stage reproduces, so the line is
 `dry run: <id> deferred dry-run` instead (an `err-` item has run its spec, a GitHub issue nothing). A reproduced item goes on through fix, gates, verify and
 review in the dry run, so a block at any of them (a `gate:` line, `dry run: <id> blocked <stage>`)
 fails the smoke run. With no pending item, the user files a canary: a trusted
@@ -455,38 +455,39 @@ dry run records every selected item as `deferred`, so the first real run process
 canary that reproduces (a real open bug); without one the entry stays `proposed`, or runs with
 the built-in stage if the user drops the swap.
 
-## Tender
+## External runners
 
-Optional. When `.tender/` exists at the repo root, [tender](../../setup-factory/references/tender.md)
-runs this repo's fixing tickets, and the run scripts check for it at run time (they run from the
-repo root). Without it, nothing here applies.
+Optional. Another runner, one that watches a label, works each ticket in its own session and opens
+the PR, may fix this repo's issues. The profile's `Interview` section records it, and without
+these lines nothing here applies:
 
-- `issue-pipeline` must use flow `ticket` and `pr-babysitting` skips `agent/*` branches; see
-  their entries.
-- **Intake rule**: an entry whose `Runners` list `tender` may run as a tender intake rule instead
-  of an oncue job, at the user's choice. Tender files one ticket per period and works it in its
-  own sandboxed session, so the entry gets no `.factory/automations/<entry>.sh`, no oncue job and
-  no smoke run, and its cost is in tender's run log, not in `runs.jsonl`. Copy
-  [`../assets/tender-intake.ts`](../assets/tender-intake.ts) to
-  `.tender/intake/factory-<entry>.ts` (`chmod +x`) and write `.tender/intake/factory-<entry>.md`:
-  first line `# <title>` from the entry's `Tender ticket`, then its body with placeholders
-  filled. Add the rule to `.tender/config.yaml` as a proposed diff:
+- `- Executor: external (<source>)`: that runner fixes this repo's issues, so `issue-pipeline` must
+  use flow `handoff`; `fix` and `repro-only` fail the run. Read at run time.
+- `- Hand-off labels: <label,label> (<source>)`: what flow `handoff` adds to an issue so the runner
+  picks it up; filled into `issue-pipeline` as `<handoff labels>`.
+- ``- External branches: `<prefix>` (<source>)``: the head-branch prefix of the runner's PRs;
+  `pr-babysitting` leaves them alone. Read at run time.
 
-  ```yaml
-  intake:
-    - name: factory-<entry>
-      run: .tender/intake/factory-<entry>.ts
-      args: [day]                      # week for a weekly entry
-      every: 1d
-      maxPerRun: 1
-      labels: [factory-<entry>]
-      autoLabel: [{ kind: recurring }]
-      recheck: false
+- **Ticket spec**: an entry with a `Ticket` section may run as a recurring ticket the external
+  runner files and works, instead of an oncue job, at the user's choice. The entry then gets no
+  `.factory/automations/<entry>.sh`, no oncue job and no smoke run, and its cost is in the runner's
+  run log ([run-log format](../../agent-analytics/references/run-log.md)), not in `runs.jsonl`.
+  Write `.factory/tickets/<entry>.md`:
+
+  ```markdown
+  # <title>
+  Labels: <label>, <label>
+  Period: <day | week>
+
+  <body>
   ```
 
-  The key is `factory-<entry>:<first day of the period>`, so tender files once per period. Then
-  run `bun <tender checkout>/tender.ts check .` and print for the user, without running or
-  editing them: `gh label create factory-<entry> --repo <owner/repo>` (tender files nothing with
-  a missing label) and the line `"<owner/repo>:factory-<entry>"` for `intake.enabled` in their
-  host's `tender.json`. Record the entry's runner as `tender intake factory-<entry>`.
-- Entries that end in a report stay on oncue: every tender ticket ends in a PR.
+  The first line is the title; `Labels` (comma-separated, default `factory-<entry>`) are the labels
+  the ticket is filed with, besides any the runner adds to make it ready; `Period` is `day` or
+  `week`; after one blank line, the body is the entry's `Ticket` section with its placeholders
+  filled. The runner files one ticket per period: key `<entry>:<first day of the period>` (UTC
+  `YYYY-MM-DD`, weeks start on Monday), title `<title> (<period> of <first day>)`. How the runner
+  reads the file is in its own docs. Print for the user, without running it,
+  `gh label create <label> --repo <owner/repo>` for each label, and record the entry's runner as
+  `external ticket .factory/tickets/<entry>.md`.
+- Entries without a `Ticket` section stay on oncue.

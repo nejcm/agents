@@ -37,10 +37,10 @@ report. No transcript or record text enters the report or your context. Run from
    ```
 
    Without `gh` or a GitHub remote the report marks sessions per merged PR unavailable.
-   With a tender hub, save its `GET /v1/runs?since=<date>` NDJSON to a temp file and add
-   `--tender-runs <file>`: a "Tender runs" section counts attempts, merged, parked and reported cost
-   per ISO week of `finished_at`, the same weeks and counts as the hub API's `jq` check. The
-   user fetches it; never ask for or handle the hub token.
+   With another runner's run log, NDJSON in the [run-log format](references/run-log.md), saved
+   to a temp file, add `--runs-log <file>`: a "Run log" section counts runs, merged, parked and
+   reported cost per ISO week of `finished_at`. The user fetches it; never ask for or handle a
+   token it needs.
    `<skill-dir>` is this skill's resolved directory. Needs `python3` (3.8+), standard library only.
 3. **Ignore rule**: if `git check-ignore -q .factory/reports/x` fails, propose adding
    `.factory/reports/` to `.gitignore` and apply it only after the user confirms.

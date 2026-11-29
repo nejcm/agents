@@ -1,6 +1,6 @@
 ---
 name: setup-factory
-description: Use when the user asks to set up a repo for unattended agent work, build or refresh its factory profile (.factory/profile.md), or rerun one setup phase (explore, interview, run, verification, analytics, baselines, tender, handoff)
+description: Use when the user asks to set up a repo for unattended agent work, build or refresh its factory profile (.factory/profile.md), or rerun one setup phase (explore, interview, run, verification, analytics, baselines, handoff)
 category: workflow
 disable-model-invocation: true
 ---
@@ -15,7 +15,7 @@ Run from the target repo's root.
 
 - `setup-factory`: the [compatibility check](#compatibility-check), then every phase in order.
 - `setup-factory <phase>`: that phase alone (`explore`, `interview`, `run`, `verification`,
-  `analytics`, `baselines`, `tender`, `handoff`). It reads the profile and updates only its own section.
+  `analytics`, `baselines`, `handoff`). It reads the profile and updates only its own section.
   A phase whose inputs are missing from the profile (run or baselines without explore,
   verification without run) says which phase to run first and stops.
 - "Change my factory" (a setting, prompt guidance, an automation): load `automate-factory` by
@@ -60,9 +60,7 @@ your reply.
    `agent-analytics` skill, counts only.
 6. **Repo baselines**: [`references/baselines.md`](references/baselines.md). CI durations, named
    steps and bundle size measured once; missing ones recorded as unavailable.
-7. **Tender**: [`references/tender.md`](references/tender.md). Only when tender runs this repo:
-   proposes `.tender/config.yaml` from the profile and checks it with `tender.ts check`.
-8. **Hand-off**: summarize the profile in five lines or fewer, list what stayed unavailable or
+7. **Hand-off**: summarize the profile in five lines or fewer, list what stayed unavailable or
    unverified, list the profile's missing `Agent setup` items, plus unknown ones the interview
    found uncovered, and its `Feature workflow` (the chain found, or the missing step), as suggestions the user can add to their agent config (nothing is written
    outside `.factory/`), and offer to schedule recurring work, saying that the automations that
