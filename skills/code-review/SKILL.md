@@ -205,6 +205,9 @@ Red flags:
 - Do not proceed with unresolved Important issues unless documented.
 - Do not argue with valid technical feedback.
 
-After fixes, review the fix diff and affected behavior. Repeat a full review
-only when scope or affected boundaries changed; do not rerun unchanged,
-already-triaged code to force findings.
+After fixes, review the whole flow each fix touches (every entry point into the
+state it changes) against the change's invariants, not only the fix diff; a
+patch to one path of a state machine usually leaves its siblings open. Confirm
+each fix's test fails with the fix removed. Do not rerun unrelated,
+already-triaged code to force findings. Brief any reviewer with the code and the
+original finding, never with our conclusion or fix design to confirm.

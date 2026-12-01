@@ -186,8 +186,11 @@ but that commit goes back to the Reviewer/Judge before it is pushed or attested.
    phase, and diff to review requirements, repository rules, and correctness.
    Resume the Builder with actionable findings. The Builder validates each
    against the code, confirms, corrects, or rejects it with evidence, and fixes
-   only confirmed findings. The Reviewer/Judge inspects the fix diff and
-   affected behavior, adjudicates rejected findings, and re-reviews. Repeat
+   only confirmed findings. The Reviewer/Judge re-reviews the whole flow each
+   fix touches (every entry point into the state it changes), not only the fix
+   diff, against the plan's invariants (e.g. "no token issued before event X
+   works after X"); with none written, it states them first. It checks that each
+   fix's test fails with the fix removed, and adjudicates rejected findings. Repeat
    until no confirmed findings remain open. Carry confirmed, rejected, and
    unresolved findings forward with their evidence and resulting changes in the
    existing review report.
@@ -302,7 +305,10 @@ easiest to check in the returned diff — reject output that ignores it rather
 than reformatting it yourself.
 
 Pass the accepted plan, result/diff report, and unresolved risks between phases.
-For reviews, include prior findings and dispositions. Require only documents
+For reviews, include prior findings and dispositions. Give the reviewer the code,
+the target range, and any original finding verbatim; never our conclusion
+("we believe it is closed") or the fix design as the thing to confirm. Ask it to
+break the invariants, not to verify the fix. Require only documents
 governing the affected behavior; expand reading when evidence warrants it.
 Label observed output, supplied claims, and inference. Give evidence artifacts'
 generating command and revision, or mark provenance unknown. Verify reproductions

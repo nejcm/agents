@@ -46,6 +46,8 @@ Assign one verdict per finding:
 | **Already fixed** | The issue existed but has since been resolved in the current code. |
 | **Needs info** | Can't verify without more context (e.g., runtime behaviour, external service state, user intent). |
 
+**Invalid** or **Already fixed** for a behavioural finding (a race, a stale token, an ordering of events) needs a test that replays the reviewer's exact scenario (same actors, same order, same ids) and passes; reading the code is not enough. Without one, the verdict is **Needs info**.
+
 For each verdict, include:
 - Evidence: quote the relevant code or file paths
 - Reasoning: 1-2 lines on why this verdict was reached
