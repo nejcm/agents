@@ -1,0 +1,5 @@
+interface:
+  display_name: "Delusional"
+  short_description: "Attempt a moonshot improvement"
+policy:
+  allow_implicit_invocation: false
