@@ -191,26 +191,47 @@ but that commit goes back to the Reviewer/Judge before it is pushed or attested.
    diff, against the plan's invariants (e.g. "no token issued before event X
    works after X"); with none written, it states them first. It checks that each
    fix's test fails with the fix removed, and adjudicates rejected findings. Repeat
-   until no confirmed findings remain open. Carry confirmed, rejected, and
-   unresolved findings forward with their evidence and resulting changes in the
+   until no confirmed findings remain open, or the round cap is hit: 5 rounds,
+   up to 8 for complex phases (schema or protocol changes, one-way doors,
+   several interacting surfaces); fix the cap in the plan. At the cap stop
+   reviewing; report what is still open and move to step 4 anyway. Carry
+   confirmed, rejected, and unresolved findings forward with their evidence and resulting changes in the
    existing review report.
-4. **Live verify:** only after the loop is clean, and when the phase changes
-   behavior that can be run or seen, assign a Verifier to exercise the change by
-   running the app, CLI, TUI, server, or browser flow. When the repo has its
-   own verification skill (`verify-*` under `.claude/skills/`, `.agents/skills/`
-   or `.cursor/skills/`), the Verifier follows it; otherwise it uses the `run` skill.
-   It checks the phase's success criteria, not just that the app starts, and for
-   UI work captures screenshots and reads console and network errors. It does
-   not edit code. Use an already running instance unless the user authorized
-   starting one. It returns what it exercised, observed evidence (screenshot
-   paths, output), failures, and what it could not run and why. Skip only for
-   work with nothing runnable (docs, config, pure types) or if you deem it not
-   needed, and say so.
+4. **Live verify:** runs once per phase, right after the review loop ends (clean
+   or capped), never after each fix round. Default is to run it. Assign a
+   Verifier whenever the phase's diff touches anything that can be executed or
+   seen: CLI commands, servers, daemons, API/HTTP/webhook handlers, tracker or
+   other external-service integrations, DB schema or migrations, scripts,
+   config loading, UI. It exercises the change by running the app, CLI, TUI,
+   server, or browser flow. It does not edit code.
+   - Verification skill: if the repo has one (`verify-*` under `.claude/skills/`,
+     `.agents/skills/` or `.cursor/skills/`), follow it; otherwise use the `run`
+     skill. If neither gives a recipe, use these defaults instead of skipping:
+     1. Read the diff and the phase's success criteria; list each runnable
+        behavior they change.
+     2. Find how to run it from the README, docs, package scripts and tests;
+        use an already running instance, else start a local one in a scratch
+        directory or throwaway repo (never the user's real data or accounts).
+     3. Exercise each behavior end to end (happy path plus the failure edge the
+        diff targets); for an external service, use a local container or fake
+        if the plan or docs allow, else call the real API read-only.
+     4. UI work: screenshots, console and network errors.
+     5. Clean up what it started.
+   - Authorization: starting local processes, containers and scratch repos
+     needed for the check is pre-authorized. Real credentials, paid or shared
+     accounts, and destructive actions need the user.
+   - Returns what it exercised, observed evidence (output, screenshot paths),
+     failures, and what it could not run and why.
+   - Skip only when the diff changes nothing runnable (docs, comments, pure
+     types, formatting) or the Verifier cannot run it (missing credentials,
+     service or hardware). "Tests pass" is not a reason to skip. Every skip
+     states its reason in the report to the user; never skip silently.
 5. **Live-verification fix:** skipped when step 4 passes or is skipped.
    Otherwise resume the Builder with the failures, validated as in step 3. The
-   Reviewer/Judge inspects the fix diff, then the Verifier reruns the failed and
-   affected flows. Repeat until they pass or a blocker is reported. Run a full
-   review again only when the fix changed scope or affected boundaries.
+   Reviewer/Judge inspects the fix diff, then the Verifier reruns only the
+   failed and affected flows, once the fixes are in. Repeat until they pass or
+   a blocker is reported (at most 3 rounds). Run a full review again only when
+   the fix changed scope or affected boundaries.
 6. **Final review:** with more than one phase, assign a fresh Reviewer/Judge
    (review routing) to the whole branch diff against the plan's success
    criteria, looking for what per-phase reviews could not see: integration
