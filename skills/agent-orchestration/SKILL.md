@@ -174,7 +174,8 @@ but that commit goes back to the Reviewer/Judge before it is pushed or attested.
    them. Ask the user those questions in one grilling round in this session,
    then get the plan approved once. Save it outside the repo and pass it to
    delegates by path. After approval, run every phase without further
-   checkpoints; only the stops the caller defines interrupt.
+   checkpoints; only the stops the caller defines and step 3's escalations
+   interrupt.
    Run steps 2–5 per phase, sequentially. Phase N+1 starts only after phase N
    is reviewed, live-verified (unless step 4 is skipped), fixed, and
    committed. Step 6 runs once, after the last phase.
@@ -183,22 +184,24 @@ but that commit goes back to the Reviewer/Judge before it is pushed or attested.
    session; require changed files and executed checks. Steps 3–5 resume this
    same Builder.
 3. **Review & fix loop:** assign an independent Reviewer/Judge with the plan,
-   phase, and diff to review requirements, repository rules, and correctness.
-   Resume the Builder with actionable findings. The Builder validates each
-   against the code, confirms, corrects, or rejects it with evidence, and fixes
-   only confirmed findings. The Reviewer/Judge re-reviews the whole flow each
-   fix touches (every entry point into the state it changes), not only the fix
-   diff, against the plan's invariants (e.g. "no token issued before event X
-   works after X"); with none written, it states them first. It checks that each
-   fix's test fails with the fix removed, and adjudicates rejected findings. Repeat
-   until no confirmed findings remain open, or the round cap is hit: 5 rounds,
-   up to 8 for complex phases (schema or protocol changes, one-way doors,
-   several interacting surfaces); fix the cap in the plan. At the cap stop
-   reviewing; report what is still open and move to step 4 anyway. Carry
-   confirmed, rejected, and unresolved findings forward with their evidence and resulting changes in the
-   existing review report.
-4. **Live verify:** runs once per phase, right after the review loop ends (clean
-   or capped), never after each fix round. Default is to run it. Assign a
+   phase, and diff, briefed per `code-review`. Resume the Builder with
+   actionable findings. The Builder validates each against the code, confirms,
+   corrects, or rejects it with evidence, and fixes only confirmed findings. The
+   Reviewer/Judge re-reviews and adjudicates rejected findings. At most 5
+   reviews per phase, or 8 for a complex phase (spans repos, or changes an
+   auth, session, concurrency or persistence boundary); fix the cap in the
+   plan. After the PR opens, CI and bot rounds continue the last phase's count;
+   live-verification fixes (step 5) count separately. Stop and take it to the
+   user, with the area and a design alternative, when a review's new Critical
+   or Important findings include one the last fix caused, or the last allowed
+   review still has confirmed findings. A fix that adds
+   a module, store or protocol is a plan change: ask first. Port a fix to
+   sibling repos only after its own re-review is clean, then review each port.
+   Carry confirmed, rejected, and unresolved findings forward with their
+   evidence and resulting changes in the existing review report.
+4. **Live verify:** runs once per phase, right after the review loop ends
+   clean (or the user lets it continue past the cap), never after each fix
+   round. Default is to run it. Assign a
    Verifier whenever the phase's diff touches anything that can be executed or
    seen: CLI commands, servers, daemons, API/HTTP/webhook handlers, tracker or
    other external-service integrations, DB schema or migrations, scripts,
@@ -230,8 +233,8 @@ but that commit goes back to the Reviewer/Judge before it is pushed or attested.
    Otherwise resume the Builder with the failures, validated as in step 3. The
    Reviewer/Judge inspects the fix diff, then the Verifier reruns only the
    failed and affected flows, once the fixes are in. Repeat until they pass or
-   a blocker is reported (at most 3 rounds). Run a full review again only when
-   the fix changed scope or affected boundaries.
+   a blocker is reported (at most step 3's cap, then escalate as in step 3). Run a
+   full review again only when the fix changed scope or affected boundaries.
 6. **Final review:** with more than one phase, assign a fresh Reviewer/Judge
    (review routing) to the whole branch diff against the plan's success
    criteria, looking for what per-phase reviews could not see: integration
@@ -249,17 +252,32 @@ the orchestrator and scoped to that phase, so phases stay separately
 reviewable and revertable. Never push or open a PR without explicit approval;
 an invoked `ship` skill is that approval for its own task.
 
-After the PR is open, CI failures and review-bot findings re-enter step 3's loop
-as findings, bounded by `babysit-pr`'s stop conditions.
+Before the first push, run the repo's prescribed pre-push checks; with none,
+read the CI workflows and run their commands, grouped as CI groups them. A red
+check or a missing install blocks. Once a
+PR exists, watch its checks after every push; classify and handle failures per
+[`../babysit-pr/SKILL.md`](../babysit-pr/SKILL.md) (manual-only, so read the
+file). A failure this branch causes, or a CI job wired to the wrong base or
+dependency ref, is a step 3 finding; a red check outside the task is reported,
+not patched. Before reporting, re-read every open item you
+raised with the user; unanswered ones go in the report.
 
 Keep the orchestrator's context small.
 
 Do not have a Builder decide objections to its own review. The Reviewer/Judge
-adjudicates disputed findings. Ask the user only when a product or safety decision
+adjudicates disputed findings. Ask the user when a product or safety decision
 cannot be inferred: an irreversible or product choice. Anything else a delegate
 researches (code, `find-docs`, `software-research`), decides reversibly, and
 lists under Decisions in its Return. Direct coordination the user explicitly authorizes (such as
 committing or pushing) may run in the orchestrator.
+
+Facts about the base come from `git fetch`, then `git show origin/<base>:<path>`
+or `git log origin/<base> -S<symbol>`, never the working tree. These go to the
+user, never to an orchestrator ruling: every open question in a plan, any
+choice that removes behaviour origin/<base> has or restores behaviour it
+removed, unless the approved plan lists it (read the commit that added or
+removed it first), and any decision outside the approved brief. "Do as you
+think best" covers the listed questions only, not new ones.
 
 ## Delegation Packet
 
@@ -269,7 +287,7 @@ Send only the context needed to complete and verify the assignment:
 Objective: <specific outcome>
 Success criteria: <observable result>
 Role / effort: <selected above>
-Target: <repo, exact base/head revisions or working-tree diff>
+Target: <repo, exact base/head SHAs after `git fetch`; base is the remote base ref (e.g. origin/<base>), never a local branch>
 Context: <relevant entry points, governing docs, facts, links>
 Checked: <commands already run, results, and revision checked>
 Constraints: <scope, user requirements, repository rules, safety, budget>
@@ -293,7 +311,8 @@ Paste verbatim into every packet:
 
 ```text
 - The packet's success criteria and checks are the whole bar. Add no check,
-  gate, sign-off or review round above them.
+  gate, sign-off or review round above them. Reviewers still answer every
+  `code-review` step 3b section.
 - Blocking means a failing check at this head, a bug a user would hit, or a
   missing requirement. Report everything else once, as non-blocking.
 - A blocking claim carries its proof: a reproduction you ran or the line that
@@ -302,8 +321,8 @@ Paste verbatim into every packet:
 - Stay in scope. List out-of-scope problems in Return; don't fix them.
 - Never edit or delete existing tests, CI config or policy files to get a pass.
 - Don't ask the user. Research facts first (code, docs), then make reversible
-  choices and say what you chose and why. An irreversible or product choice
-  is a blocker: return it.
+  choices and say what you chose and why. An irreversible or product choice,
+  or removing behaviour origin/<base> has or restoring behaviour it removed, is a blocker: return it.
   Return instead of pushing, merging, deleting data or messaging anyone.
 ```
 
@@ -326,11 +345,8 @@ easiest to check in the returned diff — reject output that ignores it rather
 than reformatting it yourself.
 
 Pass the accepted plan, result/diff report, and unresolved risks between phases.
-For reviews, include prior findings and dispositions. Give the reviewer the code,
-the target range, and any original finding verbatim; never our conclusion
-("we believe it is closed") or the fix design as the thing to confirm. Ask it to
-break the invariants, not to verify the fix. Require only documents
-governing the affected behavior; expand reading when evidence warrants it.
+Require only documents governing the affected behavior; expand
+reading when evidence warrants it.
 Label observed output, supplied claims, and inference. Give evidence artifacts'
 generating command and revision, or mark provenance unknown. Verify reproductions
 match the production path. Enforce `Return`; summarize rather than relay

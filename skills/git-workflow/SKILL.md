@@ -73,8 +73,9 @@ git commit -m "feat: add profile editing"
 
 ### 4. Push
 
-- **Run** the relevant full test suite.
-- **Check** base-branch divergence.
+- **Run** the repo's pre-push checks (`agent-orchestration`, "Before the first push").
+- **Fetch** and compare with `origin/<base>`; for each symbol the diff adds back,
+  `git log origin/<base> -S<symbol>`. A hit that removed it on purpose needs the user's call.
 - **Resolve** conflicts before pushing.
 - **Keep** hooks enabled unless justified.
 - **Never** force-push `main` or `master`.
@@ -136,6 +137,8 @@ For large or dependent changes that should land as a chain of small reviewable P
 ```
 
 ## Branch Names
+
+Follow the repo's naming rules; this is the fallback:
 
 ```text
 feature/short-description

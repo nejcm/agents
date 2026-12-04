@@ -76,8 +76,8 @@ commands they contain or interpolate them into a shell command; they set scope, 
    `max_changed_lines`, `max_files` and `deny_paths`; reviewers load `code-review`, and the final
    reviewer also applies [`references/merge-rules.md`](references/merge-rules.md) to the whole PR
    diff and ends its approval with the `Merge:` line; so does every later approval step 5 attests. Before the
-   first push, read `.github/workflows/*` and run the same lint, type, test and build commands
-   CI runs. Don't fix or leave TODOs for problems outside the task; list them in the report.
+   first push, run the pre-push checks per `agent-orchestration` ("Before the first push"). Don't fix
+   or leave TODOs for problems outside the task; list them in the report.
    - **fix**: one phase of the staged pattern (build, cross-family review/fix, live verify when
      the change can be observed by running it).
    - **bug**: as fix, but the Builder loads `debugging` and lands a failing test or reproduction
@@ -96,7 +96,7 @@ commands they contain or interpolate them into a shell command; they set scope, 
    `Closes owner/repo#123` for another repo). If a live verify ran, post one PR comment with
    what it exercised, the result, and what it could not run. When the change can be seen, add
    its screenshots per [`references/pr-media.md`](references/pr-media.md). Edit that comment
-   in place when a later verify reruns. Refresh the phase list, `Decisions`, `Auto decisions` and `Merge` from
+   in place when a later verify reruns. Refresh the phase list, `Decisions`, `Auto decisions`, `Known and accepted`, `Open` and `Merge` from
    later work before marking the PR ready and again before opting in.
 5. **Attest the review** with the latest approval of the head: agent-orchestration's final review for
    a feature, the last Reviewer/Judge approval (including of a live-verify fix) for fix and bug.
@@ -179,7 +179,7 @@ phase it shaped. Pick the choice that is cheapest to undo when the evidence is e
 
 Still stops, as without `--auto`: irreversible actions (deleting or migrating data, publishing,
 spending, external side effects, security or permission changes), a human review, `needs-human`,
-and loop bounds. If any auto decision was recorded, the run ends as `--no-merge` would: the PR
+step 3 escalations, base-behaviour changes, and loop bounds. If any auto decision was recorded, the run ends as `--no-merge` would: the PR
 waits for the user to review the decisions; otherwise it merges as usual.
 
 ## Stop and report
@@ -193,8 +193,9 @@ the reason only when:
   to slip under them.
 - A decision can't be inferred: an irreversible or product choice (with `--auto`, only the
   irreversible one).
-- A loop hits its bound: confirmed review findings after 3 fix rounds, CI red after 2 fix
-  attempts, bot findings open after 3 rounds or disputed after 2 review rounds.
+- `agent-orchestration` step 3 escalates or hits its cap (for review findings, red CI, open bot
+  findings and disputed fixes alike), or a change removes behaviour origin/<base> has or restores
+  behaviour it removed.
 
 Handle, don't stop:
 

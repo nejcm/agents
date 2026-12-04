@@ -58,7 +58,7 @@ comments") does steps 2–4 for bot findings only; `check` ("is it green?") is o
 
    Never change code just to quiet a bot.
 4. **Fix**: confirmed findings and this branch's CI failures go through the review & fix loop in
-   `agent-orchestration`, at most 2 review rounds per fix commit. Run the repo's local checks, fix
+   `agent-orchestration`, within its step 3 cap, counted across pushes. Run the repo's local checks, fix
    everything in one commit, push. A caller that attests reviews per SHA (`ship`) re-attests here.
 5. **Reply** after the push so replies cite the commit: on each bot thread
    (`addPullRequestReviewThreadReply`) post `fixed in <sha>` or the disproof, then resolve it
@@ -73,9 +73,9 @@ comments") does steps 2–4 for bot findings only; `check` ("is it green?") is o
 Stop, leave the PR open, and report the reason when:
 
 - The PR conflicts or is behind its base.
-- CI is still red after 2 fix attempts, or the only failures are pre-existing, flaky or infra.
-- Bot findings are still open after 3 rounds, a fix is still disputed after 2 review rounds, or a
-  finding needs the user's call.
+- CI is still red after the fix-round cap, or the only failures are pre-existing, flaky or infra.
+- Bot findings are still open, or a fix still disputed, after the fix-round cap, or a finding needs the
+  user's call.
 - A review bot never reviewed the head SHA.
 - A human reviewer comments or requests changes (your own posts don't count).
 
