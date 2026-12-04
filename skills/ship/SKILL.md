@@ -179,7 +179,7 @@ phase it shaped. Pick the choice that is cheapest to undo when the evidence is e
 
 Still stops, as without `--auto`: irreversible actions (deleting or migrating data, publishing,
 spending, external side effects, security or permission changes), a human review, `needs-human`,
-and loop bounds. If any auto decision was recorded, the run ends as `--no-merge` would: the PR
+step 3 escalations, base-behaviour changes, and loop bounds. If any auto decision was recorded, the run ends as `--no-merge` would: the PR
 waits for the user to review the decisions; otherwise it merges as usual.
 
 ## Stop and report
@@ -193,6 +193,9 @@ the reason only when:
   to slip under them.
 - A decision can't be inferred: an irreversible or product choice (with `--auto`, only the
   irreversible one).
+- Step 3 of `agent-orchestration` escalates (a fix caused a new Critical or Important finding,
+  or a fix needs a plan change), or a change removes or re-adds behaviour origin/<base> has,
+  with `--auto` too.
 - A loop hits its bound: the fix-round cap (`agent-orchestration` step 3), for review findings, red
   CI, open bot findings and disputed fixes alike.
 

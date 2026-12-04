@@ -58,7 +58,7 @@ comments") does steps 2–4 for bot findings only; `check` ("is it green?") is o
 
    Never change code just to quiet a bot.
 4. **Fix**: confirmed findings and this branch's CI failures go through the review & fix loop in
-   `agent-orchestration`, within its step 3 cap (5 rounds, 8 for complex work). Run the repo's local checks, fix
+   `agent-orchestration`, within its step 3 cap, counted across pushes. Run the repo's local checks, fix
    everything in one commit, push. A caller that attests reviews per SHA (`ship`) re-attests here.
 5. **Reply** after the push so replies cite the commit: on each bot thread
    (`addPullRequestReviewThreadReply`) post `fixed in <sha>` or the disproof, then resolve it

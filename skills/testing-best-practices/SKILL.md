@@ -61,5 +61,5 @@ Coverage is a gap finder, not a target. If nothing above applies, write no test 
 
 ## 5. Finish
 
-- Iterate on focused tests; before pushing, run the suite once in one process, as CI does. In CI, run fast unit tests first.
+- Iterate on focused tests; before pushing, run the suite as CI groups it. In CI, run fast unit tests first.
 - Report what is tested and what was deliberately not tested.

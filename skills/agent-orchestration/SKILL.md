@@ -184,13 +184,14 @@ but that commit goes back to the Reviewer/Judge before it is pushed or attested.
    session; require changed files and executed checks. Steps 3–5 resume this
    same Builder.
 3. **Review & fix loop:** assign an independent Reviewer/Judge with the plan,
-   phase, and diff, briefed per `code-review` (step 3b's required sections, and
-   its "After fixes" rules for every re-review). Resume the Builder with
+   phase, and diff, briefed per `code-review`. Resume the Builder with
    actionable findings. The Builder validates each against the code, confirms,
    corrects, or rejects it with evidence, and fixes only confirmed findings. The
    Reviewer/Judge re-reviews and adjudicates rejected findings. At most 5
    rounds, or 8 for a complex phase (spans repos, or changes an auth, session,
-   concurrency or persistence boundary). Stop and take it to the user, with the area and a design
+   concurrency or persistence boundary). A round is one review plus the fixes
+   for its findings; the count runs for the whole branch, across pushes and
+   resumes, and live-verification fixes (step 5) count separately. Stop and take it to the user, with the area and a design
    alternative, when a round's new Critical or Important findings include one
    the last fix caused, or the last round still has confirmed findings. A fix that adds
    a module, store or protocol is a plan change: ask first. Port a fix to
@@ -250,13 +251,14 @@ the orchestrator and scoped to that phase, so phases stay separately
 reviewable and revertable. Never push or open a PR without explicit approval;
 an invoked `ship` skill is that approval for its own task.
 
-Before the first push, read `.github/workflows/*` and run the same commands CI
-runs, the way CI runs them (whole suites, not file by file). A red check or a
-missing install blocks; it is never a "known non-finding". After every push,
-watch the PR's checks in the background (e.g. `gh pr checks <n> --watch`). Red, or a CI job wired to the wrong
-base or dependency ref, is a step 3 finding, and the work is not done until CI is
-green. Triage per [`../babysit-pr/SKILL.md`](../babysit-pr/SKILL.md)
-(manual-only, so read the file). Before reporting, re-read every open item you
+Before the first push, run the repo's prescribed pre-push checks; with none,
+read the CI workflows and run their commands, grouped as CI groups them. A red
+check or a missing install blocks; it is never a "known non-finding". Once a
+PR exists, watch its checks after every push; classify and handle failures per
+[`../babysit-pr/SKILL.md`](../babysit-pr/SKILL.md) (manual-only, so read the
+file). A failure this branch causes, or a CI job wired to the wrong base or
+dependency ref, is a step 3 finding. The work is merge-ready only with CI green;
+a red check outside the task is reported as a blocker, not patched. Before reporting, re-read every open item you
 raised with the user; unanswered ones go in the report.
 
 Keep the orchestrator's context small.

@@ -124,12 +124,14 @@ Each smell reads _what it is_ → _how to fix_; match it against the diff:
 
 ## 3b. Required sections (answer each, even with "none")
 
-1. Behaviour removed vs origin/<base>: files with net deletions; for each, the commit that added it.
+1. Behaviour removed or replaced vs origin/<base>, in every changed hunk whatever its line counts;
+   for each substantive one, the commit that added it.
 2. Config and secret defaults: can a development default reach a deployed environment?
 3. Failure reporting: each upstream failure → what the operator logs, what the user sees.
 4. Product surfaces: each new state × each screen or gate.
 5. Plan contracts: the full list still holds, not only the last round's findings.
-6. Tests: each fails with its guarded line reverted; no global (fetch, timers, env) left patched.
+6. Tests: each behavioural fix's test fails with the fix reverted (in a scratch checkout, or say
+   why it can't run); no global (fetch, timers, env) left patched.
 7. Ports: code copied across repos or modules behaves the same in each; list the differences.
 
 "Accepted" items are context, not a gag: re-raise one when the base's code or comments contradict
@@ -150,12 +152,12 @@ Pass the relevant work-product context:
 - `{PLAN_OR_REQUIREMENTS}`: what the work should do, or "no spec available".
 - `{BASE_REF}`: fixed point.
 - `{HEAD_REF}`: usually `HEAD`, unless the user requested an exact range.
+- The step 3b sections, pasted in full, in every reviewer's brief; the report answers each.
 
 **Standards brief** — include:
 
 - The full diff command and commit list.
 - The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full — the sub-agent has no other access to it.
-- The step 3b sections, pasted in full; the report answers each.
 - The brief: "Report — per file/hunk where relevant — (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls — documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
 
 **Spec brief** — include:
@@ -227,7 +229,7 @@ plan contract still hold?", never only the finding list. Review the whole flow
 each fix touches (every entry point into the state it changes) against the
 change's invariants (e.g. "no token issued before event X works after X"; with
 none written, state them first); a patch to one path of a state machine usually
-leaves its siblings open. Confirm each fix's test fails with the fix removed.
+leaves its siblings open (step 3b item 6 covers the tests).
 Brief any reviewer with the code and the original finding verbatim, never with
-our conclusion ("we believe it is closed") or fix design to confirm. At most 5
-fix rounds (8 for complex work), then escalate to the user (`agent-orchestration` step 3).
+our conclusion ("we believe it is closed") or fix design to confirm. Fix rounds
+stop at `agent-orchestration` step 3's cap, then escalate to the user.
