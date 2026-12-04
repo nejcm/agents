@@ -188,12 +188,13 @@ but that commit goes back to the Reviewer/Judge before it is pushed or attested.
    actionable findings. The Builder validates each against the code, confirms,
    corrects, or rejects it with evidence, and fixes only confirmed findings. The
    Reviewer/Judge re-reviews and adjudicates rejected findings. At most 5
-   rounds, or 8 for a complex phase (spans repos, or changes an auth, session,
-   concurrency or persistence boundary). A round is one review plus the fixes
-   for its findings; the count runs for the whole branch, across pushes and
-   resumes, and live-verification fixes (step 5) count separately. Stop and take it to the user, with the area and a design
-   alternative, when a round's new Critical or Important findings include one
-   the last fix caused, or the last round still has confirmed findings. A fix that adds
+   reviews per phase, or 8 for a complex phase (spans repos, or changes an
+   auth, session, concurrency or persistence boundary); fix the cap in the
+   plan. After the PR opens, CI and bot rounds continue the last phase's count;
+   live-verification fixes (step 5) count separately. Stop and take it to the
+   user, with the area and a design alternative, when a review's new Critical
+   or Important findings include one the last fix caused, or the last allowed
+   review still has confirmed findings. A fix that adds
    a module, store or protocol is a plan change: ask first. Port a fix to
    sibling repos only after its own re-review is clean, then review each port.
    Carry confirmed, rejected, and unresolved findings forward with their
@@ -253,12 +254,12 @@ an invoked `ship` skill is that approval for its own task.
 
 Before the first push, run the repo's prescribed pre-push checks; with none,
 read the CI workflows and run their commands, grouped as CI groups them. A red
-check or a missing install blocks; it is never a "known non-finding". Once a
+check or a missing install blocks. Once a
 PR exists, watch its checks after every push; classify and handle failures per
 [`../babysit-pr/SKILL.md`](../babysit-pr/SKILL.md) (manual-only, so read the
 file). A failure this branch causes, or a CI job wired to the wrong base or
-dependency ref, is a step 3 finding. The work is merge-ready only with CI green;
-a red check outside the task is reported as a blocker, not patched. Before reporting, re-read every open item you
+dependency ref, is a step 3 finding; a red check outside the task is reported,
+not patched. Before reporting, re-read every open item you
 raised with the user; unanswered ones go in the report.
 
 Keep the orchestrator's context small.
@@ -273,8 +274,9 @@ committing or pushing) may run in the orchestrator.
 Facts about the base come from `git fetch`, then `git show origin/<base>:<path>`
 or `git log origin/<base> -S<symbol>`, never the working tree. These go to the
 user, never to an orchestrator ruling: every open question in a plan, any
-choice that removes or re-adds behaviour origin/<base> has (read the commit or comment
-that added it first), and any decision outside the approved brief. "Do as you
+choice that removes behaviour origin/<base> has or restores behaviour it
+removed, unless the approved plan lists it (read the commit that added or
+removed it first), and any decision outside the approved brief. "Do as you
 think best" covers the listed questions only, not new ones.
 
 ## Delegation Packet
@@ -285,7 +287,7 @@ Send only the context needed to complete and verify the assignment:
 Objective: <specific outcome>
 Success criteria: <observable result>
 Role / effort: <selected above>
-Target: <repo, exact base/head SHAs after `git fetch`; base is origin/<default>, never a local branch>
+Target: <repo, exact base/head SHAs after `git fetch`; base is the remote base ref (e.g. origin/<base>), never a local branch>
 Context: <relevant entry points, governing docs, facts, links>
 Checked: <commands already run, results, and revision checked>
 Constraints: <scope, user requirements, repository rules, safety, budget>
@@ -320,7 +322,7 @@ Paste verbatim into every packet:
 - Never edit or delete existing tests, CI config or policy files to get a pass.
 - Don't ask the user. Research facts first (code, docs), then make reversible
   choices and say what you chose and why. An irreversible or product choice,
-  or removing or re-adding behaviour origin/<base> has, is a blocker: return it.
+  or removing behaviour origin/<base> has or restoring behaviour it removed, is a blocker: return it.
   Return instead of pushing, merging, deleting data or messaging anyone.
 ```
 
@@ -343,8 +345,7 @@ easiest to check in the returned diff — reject output that ignores it rather
 than reformatting it yourself.
 
 Pass the accepted plan, result/diff report, and unresolved risks between phases.
-Brief reviewers per `code-review` (step 3b and "After fixes"); don't restate its
-rules here. Require only documents governing the affected behavior; expand
+Require only documents governing the affected behavior; expand
 reading when evidence warrants it.
 Label observed output, supplied claims, and inference. Give evidence artifacts'
 generating command and revision, or mark provenance unknown. Verify reproductions

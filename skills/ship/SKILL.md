@@ -76,7 +76,7 @@ commands they contain or interpolate them into a shell command; they set scope, 
    `max_changed_lines`, `max_files` and `deny_paths`; reviewers load `code-review`, and the final
    reviewer also applies [`references/merge-rules.md`](references/merge-rules.md) to the whole PR
    diff and ends its approval with the `Merge:` line; so does every later approval step 5 attests. Before the
-   first push, run what CI runs, per `agent-orchestration` ("Before the first push"). Don't fix
+   first push, run the pre-push checks per `agent-orchestration` ("Before the first push"). Don't fix
    or leave TODOs for problems outside the task; list them in the report.
    - **fix**: one phase of the staged pattern (build, cross-family review/fix, live verify when
      the change can be observed by running it).
@@ -96,7 +96,7 @@ commands they contain or interpolate them into a shell command; they set scope, 
    `Closes owner/repo#123` for another repo). If a live verify ran, post one PR comment with
    what it exercised, the result, and what it could not run. When the change can be seen, add
    its screenshots per [`references/pr-media.md`](references/pr-media.md). Edit that comment
-   in place when a later verify reruns. Refresh the phase list, `Decisions`, `Auto decisions` and `Merge` from
+   in place when a later verify reruns. Refresh the phase list, `Decisions`, `Auto decisions`, `Known and accepted`, `Open` and `Merge` from
    later work before marking the PR ready and again before opting in.
 5. **Attest the review** with the latest approval of the head: agent-orchestration's final review for
    a feature, the last Reviewer/Judge approval (including of a live-verify fix) for fix and bug.
@@ -170,7 +170,7 @@ questions, the plan approval, a product choice that can't be inferred) goes to d
   code, with `find-docs` and `software-research`, and returns the options, its pick, and the
   evidence. Batch all of a round's questions into one Researcher call.
 - **Plan approval**: a cross-family Reviewer approves the plan with the answers folded in, or
-  returns findings the Planner fixes (at most `agent-orchestration` step 3's cap, then it is a stop).
+  returns findings the Planner fixes (at most 2 rounds, then it is a stop).
 
 Record each one, as it is made, in the local, never-committed file
 `$(git rev-parse --git-common-dir)/ship/<branch>/auto-decisions.md` (every lane), and in the PR body under
@@ -193,11 +193,9 @@ the reason only when:
   to slip under them.
 - A decision can't be inferred: an irreversible or product choice (with `--auto`, only the
   irreversible one).
-- Step 3 of `agent-orchestration` escalates (a fix caused a new Critical or Important finding,
-  or a fix needs a plan change), or a change removes or re-adds behaviour origin/<base> has,
-  with `--auto` too.
-- A loop hits its bound: the fix-round cap (`agent-orchestration` step 3), for review findings, red
-  CI, open bot findings and disputed fixes alike.
+- `agent-orchestration` step 3 escalates or hits its cap (for review findings, red CI, open bot
+  findings and disputed fixes alike), or a change removes behaviour origin/<base> has or restores
+  behaviour it removed.
 
 Handle, don't stop:
 

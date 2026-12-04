@@ -124,19 +124,19 @@ Each smell reads _what it is_ → _how to fix_; match it against the diff:
 
 ## 3b. Required sections (answer each, even with "none")
 
-1. Behaviour removed or replaced vs origin/<base>, in every changed hunk whatever its line counts;
+1. Behaviour removed or replaced vs `{BASE_REF}`, in every changed hunk whatever its line counts;
    for each substantive one, the commit that added it.
 2. Config and secret defaults: can a development default reach a deployed environment?
 3. Failure reporting: each upstream failure → what the operator logs, what the user sees.
-4. Product surfaces: each new state × each screen or gate.
+4. Surfaces: each new state × each place it is shown or gated.
 5. Plan contracts: the full list still holds, not only the last round's findings.
 6. Tests: each behavioural fix's test fails with the fix reverted (in a scratch checkout, or say
    why it can't run); no global (fetch, timers, env) left patched.
 7. Ports: code copied across repos or modules behaves the same in each; list the differences.
 
 "Accepted" items are context, not a gag: re-raise one when the base's code or comments contradict
-it. A reference implementation is code under review, not ground truth. Every third round, run a
-breadth pass with no "attack especially" list.
+it. A reference implementation is code under review, not ground truth. Every third review of the
+same change, run a breadth pass with no "attack especially" list.
 
 ## 4. Assign review scope
 
@@ -152,7 +152,7 @@ Pass the relevant work-product context:
 - `{PLAN_OR_REQUIREMENTS}`: what the work should do, or "no spec available".
 - `{BASE_REF}`: fixed point.
 - `{HEAD_REF}`: usually `HEAD`, unless the user requested an exact range.
-- The step 3b sections, pasted in full, in every reviewer's brief; the report answers each.
+- The step 3b sections, pasted in full, in one reviewer's brief (the standards reviewer when split); the report answers each.
 
 **Standards brief** — include:
 
@@ -169,7 +169,7 @@ Pass the relevant work-product context:
 If the spec is missing, report that limitation. Treat supplied claims as
 unverified; check evidence provenance and whether reproductions match the
 production path. Carry prior finding dispositions and evidence into follow-ups,
-as context per step 3b, never as a don't-re-raise list.
+as context per step 3b.
 
 ## 5. Aggregate
 
@@ -192,6 +192,8 @@ Output:
 ### Important
 
 ### Minor
+
+## Required sections
 
 ## Recommendations
 

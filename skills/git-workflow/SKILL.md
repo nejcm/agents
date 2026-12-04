@@ -73,7 +73,7 @@ git commit -m "feat: add profile editing"
 
 ### 4. Push
 
-- **Run** the relevant full test suite.
+- **Run** the repo's pre-push checks (`agent-orchestration`, "Before the first push").
 - **Fetch** and compare with `origin/<base>`; for each symbol the diff adds back,
   `git log origin/<base> -S<symbol>`. A hit that removed it on purpose needs the user's call.
 - **Resolve** conflicts before pushing.

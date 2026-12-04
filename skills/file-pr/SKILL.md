@@ -67,7 +67,7 @@ Shape:
 ```
 
 List deferrals the user approved under `Known and accepted`, one line each with the reason and,
-for a follow-up, an issue link. Choices nobody asked the user about and unfixed findings go under
+for a follow-up, an issue link. Choices nobody asked the user about and other unfixed findings go under
 `Open` instead, as blockers. Both sections go before any closing keyword.
 
 No `## Summary` / `## Testing` / `## Checklist` scaffolding. These are small PRs on repos

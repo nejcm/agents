@@ -98,6 +98,6 @@ To dismiss the Y invalid ones, no action needed.
 - If the review contains both valid and invalid findings, triage each independently — don't dismiss the whole review.
 - If the reviewer's suggested fix is wrong even though the finding is valid, mark as Valid but note the fix is incorrect.
 - Judge the claim apart from its fix. When the suggested fix restores something origin/<base>
-  removed on purpose, quote the removing commit and flag the fix; mark **Needs info** only when no
-  fix can resolve the defect and keep that removal.
+  removed on purpose, keep the claim's verdict, quote the removing commit,
+  and mark the fix as needing the user's call.
 - Do not re-review code the external reviewer didn't mention. Scope is the provided review only.
