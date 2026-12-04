@@ -170,7 +170,7 @@ questions, the plan approval, a product choice that can't be inferred) goes to d
   code, with `find-docs` and `software-research`, and returns the options, its pick, and the
   evidence. Batch all of a round's questions into one Researcher call.
 - **Plan approval**: a cross-family Reviewer approves the plan with the answers folded in, or
-  returns findings the Planner fixes (at most 3 rounds, then it is a stop).
+  returns findings the Planner fixes (at most `agent-orchestration` step 3's cap, then it is a stop).
 
 Record each one, as it is made, in the local, never-committed file
 `$(git rev-parse --git-common-dir)/ship/<branch>/auto-decisions.md` (every lane), and in the PR body under

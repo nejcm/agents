@@ -229,5 +229,5 @@ change's invariants (e.g. "no token issued before event X works after X"; with
 none written, state them first); a patch to one path of a state machine usually
 leaves its siblings open. Confirm each fix's test fails with the fix removed.
 Brief any reviewer with the code and the original finding verbatim, never with
-our conclusion ("we believe it is closed") or fix design to confirm. At most 3
-fix rounds, then escalate to the user (`agent-orchestration` step 3).
+our conclusion ("we believe it is closed") or fix design to confirm. At most 5
+fix rounds (8 for complex work), then escalate to the user (`agent-orchestration` step 3).

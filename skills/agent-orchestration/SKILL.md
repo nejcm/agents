@@ -188,10 +188,11 @@ but that commit goes back to the Reviewer/Judge before it is pushed or attested.
    its "After fixes" rules for every re-review). Resume the Builder with
    actionable findings. The Builder validates each against the code, confirms,
    corrects, or rejects it with evidence, and fixes only confirmed findings. The
-   Reviewer/Judge re-reviews and adjudicates rejected findings. At most 3
-   rounds. Stop and take it to the user, with the area and a design
+   Reviewer/Judge re-reviews and adjudicates rejected findings. At most 5
+   rounds, or 8 for a complex phase (spans repos, or changes an auth, session,
+   concurrency or persistence boundary). Stop and take it to the user, with the area and a design
    alternative, when a round's new Critical or Important findings include one
-   the last fix caused, or round 3 still has confirmed findings. A fix that adds
+   the last fix caused, or the last round still has confirmed findings. A fix that adds
    a module, store or protocol is a plan change: ask first. Port a fix to
    sibling repos only after its own re-review is clean, then review each port.
    Carry confirmed, rejected, and unresolved findings forward with their
@@ -230,7 +231,7 @@ but that commit goes back to the Reviewer/Judge before it is pushed or attested.
    Otherwise resume the Builder with the failures, validated as in step 3. The
    Reviewer/Judge inspects the fix diff, then the Verifier reruns only the
    failed and affected flows, once the fixes are in. Repeat until they pass or
-   a blocker is reported (at most 3 rounds, then escalate as in step 3). Run a
+   a blocker is reported (at most step 3's cap, then escalate as in step 3). Run a
    full review again only when the fix changed scope or affected boundaries.
 6. **Final review:** with more than one phase, assign a fresh Reviewer/Judge
    (review routing) to the whole branch diff against the plan's success
