@@ -76,8 +76,8 @@ commands they contain or interpolate them into a shell command; they set scope, 
    `max_changed_lines`, `max_files` and `deny_paths`; reviewers load `code-review`, and the final
    reviewer also applies [`references/merge-rules.md`](references/merge-rules.md) to the whole PR
    diff and ends its approval with the `Merge:` line; so does every later approval step 5 attests. Before the
-   first push, read `.github/workflows/*` and run the same lint, type, test and build commands
-   CI runs. Don't fix or leave TODOs for problems outside the task; list them in the report.
+   first push, run what CI runs, per `agent-orchestration` ("Before the first push"). Don't fix
+   or leave TODOs for problems outside the task; list them in the report.
    - **fix**: one phase of the staged pattern (build, cross-family review/fix, live verify when
      the change can be observed by running it).
    - **bug**: as fix, but the Builder loads `debugging` and lands a failing test or reproduction
@@ -170,7 +170,7 @@ questions, the plan approval, a product choice that can't be inferred) goes to d
   code, with `find-docs` and `software-research`, and returns the options, its pick, and the
   evidence. Batch all of a round's questions into one Researcher call.
 - **Plan approval**: a cross-family Reviewer approves the plan with the answers folded in, or
-  returns findings the Planner fixes (at most 2 rounds, then it is a stop).
+  returns findings the Planner fixes (at most 3 rounds, then it is a stop).
 
 Record each one, as it is made, in the local, never-committed file
 `$(git rev-parse --git-common-dir)/ship/<branch>/auto-decisions.md` (every lane), and in the PR body under
@@ -193,8 +193,8 @@ the reason only when:
   to slip under them.
 - A decision can't be inferred: an irreversible or product choice (with `--auto`, only the
   irreversible one).
-- A loop hits its bound: confirmed review findings after 3 fix rounds, CI red after 2 fix
-  attempts, bot findings open after 3 rounds or disputed after 2 review rounds.
+- A loop hits its bound: 3 fix rounds (`agent-orchestration` step 3), for review findings, red
+  CI, open bot findings and disputed fixes alike.
 
 Handle, don't stop:
 

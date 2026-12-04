@@ -66,6 +66,9 @@ Shape:
 - <what changed>
 ```
 
+If the branch carries choices nobody asked the user about, or findings left unfixed, end the body
+with `Known and accepted`: one line each with the reason. A deferred follow-up gets an issue link.
+
 No `## Summary` / `## Testing` / `## Checklist` scaffolding. These are small PRs on repos
 where CI already reports the checks; the ceremony adds nothing a reviewer reads.
 

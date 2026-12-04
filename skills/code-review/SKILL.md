@@ -63,7 +63,7 @@ Optional but valuable:
 Resolve the fixed point:
 
 - If the user supplied a commit, branch, tag, or ref, use it.
-- If they did not, use the most appropriate local baseline: `origin/main`, `main`, or the previous task commit.
+- If they did not, `git fetch` and use `origin/<default>` (or the previous task commit). Never a local `main`.
 - If no reasonable baseline exists, ask for one.
 
 Validate before dispatching:
@@ -122,6 +122,20 @@ Each smell reads _what it is_ → _how to fix_; match it against the diff:
 - **Middle Man** — a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest** — a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 
+## 3b. Required sections (answer each, even with "none")
+
+1. Behaviour removed vs origin/main: files with net deletions; for each, the commit that added it.
+2. Config and secret defaults: does each one apply outside loopback?
+3. Failure reporting: each upstream failure → what the operator logs, what the user sees.
+4. Product surfaces: each new state × each screen or gate.
+5. Plan contracts: the full list still holds, not only the last round's findings.
+6. Tests: each fails with its guarded line reverted; no global (fetch, timers, env) left patched.
+7. Ports: the same function behaves the same in every repo; list the differences.
+
+"Accepted" items are context, not a gag: re-raise one when main's code or comments contradict
+it. A reference implementation is code under review, not ground truth. Every third round, run a
+breadth pass with no "attack especially" list.
+
 ## 4. Assign review scope
 
 Review directly when already assigned. Otherwise select the reviewer through
@@ -141,6 +155,7 @@ Pass the relevant work-product context:
 
 - The full diff command and commit list.
 - The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full — the sub-agent has no other access to it.
+- The step 3b sections, pasted in full; the report answers each.
 - The brief: "Report — per file/hunk where relevant — (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls — documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
 
 **Spec brief** — include:
@@ -151,7 +166,8 @@ Pass the relevant work-product context:
 
 If the spec is missing, report that limitation. Treat supplied claims as
 unverified; check evidence provenance and whether reproductions match the
-production path. Carry prior finding dispositions and evidence into follow-ups.
+production path. Carry prior finding dispositions and evidence into follow-ups,
+as context per step 3b, never as a don't-re-raise list.
 
 ## 5. Aggregate
 
@@ -205,9 +221,13 @@ Red flags:
 - Do not proceed with unresolved Important issues unless documented.
 - Do not argue with valid technical feedback.
 
-After fixes, review the whole flow each fix touches (every entry point into the
-state it changes) against the change's invariants, not only the fix diff; a
-patch to one path of a state machine usually leaves its siblings open. Confirm
-each fix's test fails with the fix removed. Do not rerun unrelated,
-already-triaged code to force findings. Brief any reviewer with the code and the
-original finding, never with our conclusion or fix design to confirm.
+After fixes, every re-review gets the whole branch range plus the fix range and
+is told: "attack the fixes themselves: what does each fix break, and does every
+plan contract still hold?", never only the finding list. Review the whole flow
+each fix touches (every entry point into the state it changes) against the
+change's invariants (e.g. "no token issued before event X works after X"; with
+none written, state them first); a patch to one path of a state machine usually
+leaves its siblings open. Confirm each fix's test fails with the fix removed.
+Brief any reviewer with the code and the original finding verbatim, never with
+our conclusion ("we believe it is closed") or fix design to confirm. At most 3
+fix rounds, then escalate to the user (`agent-orchestration` step 3).

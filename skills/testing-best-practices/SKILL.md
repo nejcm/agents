@@ -39,6 +39,7 @@ Coverage is a gap finder, not a target. If nothing above applies, write no test 
 - Mocks mirror the real shape (all fields downstream code reads). Never assert on the mock itself.
 - If mock setup outweighs the test, test one level up with real parts instead.
 - Deterministic: freeze time and TZ, seed randomness, no real network. Wait on a condition with a timeout, never a fixed sleep (unless timing is the behaviour under test).
+- A test that replaces a global (fetch, timers, env, crypto) restores it in `afterEach`.
 - Isolated: no order dependence, no shared mutable state. Use unique IDs rather than relying on cleanup; always tear down long-lived resources (containers, processes, cloud resources).
 - No test-only methods in production code; put helpers in test utils.
 - Roundtrips, normalizers, sort/compare: prefer a property test (roundtrip, idempotence, invariant) if the repo already has a PBT library.
@@ -60,5 +61,5 @@ Coverage is a gap finder, not a target. If nothing above applies, write no test 
 
 ## 5. Finish
 
-- Run the relevant tests (focused, not the whole suite unless needed) and confirm they pass. In CI, run fast unit tests first.
+- Iterate on focused tests; before pushing, run the suite once in one process, as CI does. In CI, run fast unit tests first.
 - Report what is tested and what was deliberately not tested.
