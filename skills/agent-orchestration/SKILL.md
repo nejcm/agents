@@ -251,10 +251,10 @@ reviewable and revertable. Never push or open a PR without explicit approval;
 an invoked `ship` skill is that approval for its own task.
 
 Before the first push, read `.github/workflows/*` and run the same commands CI
-runs, unit suites as one process with no file arguments. A red check or a
+runs, the way CI runs them (whole suites, not file by file). A red check or a
 missing install blocks; it is never a "known non-finding". After every push,
-`gh pr checks <n> --watch` (background). Red, or a CI job wired to the wrong
-base or backend ref, is a step 3 finding, and the work is not done until CI is
+watch the PR's checks in the background (e.g. `gh pr checks <n> --watch`). Red, or a CI job wired to the wrong
+base or dependency ref, is a step 3 finding, and the work is not done until CI is
 green. Triage per [`../babysit-pr/SKILL.md`](../babysit-pr/SKILL.md)
 (manual-only, so read the file). Before reporting, re-read every open item you
 raised with the user; unanswered ones go in the report.
@@ -271,7 +271,7 @@ committing or pushing) may run in the orchestrator.
 Facts about the base come from `git fetch`, then `git show origin/<base>:<path>`
 or `git log origin/<base> -S<symbol>`, never the working tree. These go to the
 user, never to an orchestrator ruling: every open question in a plan, any
-choice that removes or re-adds behaviour main has (read the commit or comment
+choice that removes or re-adds behaviour origin/<base> has (read the commit or comment
 that added it first), and any decision outside the approved brief. "Do as you
 think best" covers the listed questions only, not new ones.
 

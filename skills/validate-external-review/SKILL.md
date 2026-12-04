@@ -97,6 +97,6 @@ To dismiss the Y invalid ones, no action needed.
 - If a finding references a file that doesn't exist, mark it Invalid (not Needs info).
 - If the review contains both valid and invalid findings, triage each independently — don't dismiss the whole review.
 - If the reviewer's suggested fix is wrong even though the finding is valid, mark as Valid but note the fix is incorrect.
-- A finding whose fix restores or keeps something origin/main removed on purpose is **Needs info**:
+- A finding whose fix restores or keeps something origin/<base> removed on purpose is **Needs info**:
   quote the removing commit; the user decides, not the brief's invariant.
 - Do not re-review code the external reviewer didn't mention. Scope is the provided review only.

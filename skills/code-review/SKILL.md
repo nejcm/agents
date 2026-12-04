@@ -124,15 +124,15 @@ Each smell reads _what it is_ → _how to fix_; match it against the diff:
 
 ## 3b. Required sections (answer each, even with "none")
 
-1. Behaviour removed vs origin/main: files with net deletions; for each, the commit that added it.
-2. Config and secret defaults: does each one apply outside loopback?
+1. Behaviour removed vs origin/<base>: files with net deletions; for each, the commit that added it.
+2. Config and secret defaults: can a development default reach a deployed environment?
 3. Failure reporting: each upstream failure → what the operator logs, what the user sees.
 4. Product surfaces: each new state × each screen or gate.
 5. Plan contracts: the full list still holds, not only the last round's findings.
 6. Tests: each fails with its guarded line reverted; no global (fetch, timers, env) left patched.
-7. Ports: the same function behaves the same in every repo; list the differences.
+7. Ports: code copied across repos or modules behaves the same in each; list the differences.
 
-"Accepted" items are context, not a gag: re-raise one when main's code or comments contradict
+"Accepted" items are context, not a gag: re-raise one when the base's code or comments contradict
 it. A reference implementation is code under review, not ground truth. Every third round, run a
 breadth pass with no "attack especially" list.
 

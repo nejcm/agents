@@ -193,7 +193,7 @@ the reason only when:
   to slip under them.
 - A decision can't be inferred: an irreversible or product choice (with `--auto`, only the
   irreversible one).
-- A loop hits its bound: 3 fix rounds (`agent-orchestration` step 3), for review findings, red
+- A loop hits its bound: the fix-round cap (`agent-orchestration` step 3), for review findings, red
   CI, open bot findings and disputed fixes alike.
 
 Handle, don't stop:
