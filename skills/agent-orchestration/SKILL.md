@@ -58,10 +58,10 @@ How to apply:
 
 | Role | Routing |
 | ---- | ------- |
-| Planner | Fable, then Opus for complex or ambiguous plans; Sol or Opus for medium plans; Luna or Sonnet for simple task breakdowns |
-| Builder | Luna or Sonnet for simple work; Sol for medium work; Opus or Sol for complex work; Fable extremely complex architecture work |
+| Planner | Fable, then Opus for complex or ambiguous plans; Opus or Sol for medium plans; Opus or Sonnet for simple task breakdowns |
+| Builder | Sonnet or Luna for very simple work; Opus or Sol for medium work; Opus for complex work |
 | Reviewer/Judge | Select from the author's family using the review routing below |
-| Verifier | Opus or Sol when computer-use tools are needed (browser, GUI); Luna or Sonnet for CLI or API checks. Read-only; reports evidence, never fixes |
+| Verifier | Opus or Sol when computer-use is needed; Sonnet or Luna for CLI or API checks. Read-only; reports evidence, never fixes |
 | Security reviewer | Only when the user asks: read-only reviewer that loads `security-code-review`; pick the model via review routing at `high`. Otherwise the Reviewer/Judge's general security pass covers it |
 | Cheap worker | Sonnet or Luna for search, inventory, log summaries, mechanical checks and for a CLI wrapper when needed |
 
@@ -70,8 +70,10 @@ When Fable is not available default to Opus.
 ## Review routing
 
 Review cross-family, chosen from the actual author of each artifact: Claude
-(Fable, Opus, Sonnet) work goes to GPT Sol at `high`, GPT work to Fable, then
-Opus at `high`. Any other family defaults to a Claude reviewer.
+(Fable, Opus, Sonnet) work goes to GPT Sol or Antigravity neon, 
+GPT work to Opus or Antigravity neon. Any other family defaults to a Claude reviewer. 
+For very complex work or changes touching crucial systems have a second reviewer 
+from different family from first reviewer but prefer Fable.
 
 Apply this to plans, implementations, and substantive fixes. Track the actual
 model that authored the artifact, including after a fallback; a GPT wrapper
@@ -165,48 +167,69 @@ perform all repository inspection, planning, edits, review, and checks. The one
 exception: the orchestrator may fix a docs- or comment-only review nit itself,
 but that commit goes back to the Reviewer/Judge before it is pushed or attested.
 
+Before every dispatch and every commit, re-read this section and the plan's
+phase table. Compaction drops this text from context; the table on disk is the
+phase state, not your memory or a summary.
+
 1. **Plan:** assign a Planner. Without a plan, it produces scope, success
    criteria, risks, checks, the testing seams, and ordered phases, each a
    separately reviewable unit with its own success criteria and checks. With a
    user-supplied plan, it checks rather than rewrites: every phase has success
    criteria and checks, the seams are named, the order works; the plan's own
    phases stay. Either way it returns open questions instead of guessing at
-   them. Ask the user those questions in one grilling round in this session,
-   then get the plan approved once. Save it outside the repo and pass it to
-   delegates by path. After approval, run every phase without further
-   checkpoints; only the stops the caller defines and step 3's escalations
-   interrupt.
-   Run steps 2–5 per phase, sequentially. Phase N+1 starts only after phase N
-   is reviewed, live-verified (unless step 4 is skipped), fixed, and
-   committed. Step 6 runs once, after the last phase.
+   them, and every phase gets a `Live:` line naming at least one check a
+   Verifier runs that the test suite does not already cover (the CLI, server,
+   script or sandbox run against scratch config or data), or a step-4 skip
+   reason. "Nothing beyond tests", "in-process" or a restated test command is
+   neither. Ask the user the open questions in one grilling round in this
+   session, then get the plan approved once. Save it outside the repo and pass
+   it to delegates by path. The plan keeps one roles-and-caps block (model per
+   role, one review cap value), edited in place when the user changes it, never
+   appended to. After approval, add the phase table to the plan file and update
+   it after each step:
+
+   | Phase | Built | Clean-review SHA | Verify report or skip reason | Commit SHA |
+   | ----- | ----- | ---------------- | ---------------------------- | ---------- |
+
+   Then run every phase without further checkpoints; only the
+   stops the caller defines and step 3's escalations interrupt. Run steps 2–5
+   per phase, sequentially; phase N+1 starts only after phase N's row is
+   complete. Step 6 runs once, after the last phase.
 2. **Build:** assign a fresh Builder to the phase scope, passing pointers (the
    plan, earlier phase commits, report paths) rather than a prior Builder's
    session; require changed files and executed checks. Steps 3–5 resume this
    same Builder.
 3. **Review & fix loop:** assign an independent Reviewer/Judge with the plan,
-   phase, and diff, briefed per `code-review`. Resume the Builder with
-   actionable findings. The Builder validates each against the code, confirms,
-   corrects, or rejects it with evidence, and fixes only confirmed findings. The
-   Reviewer/Judge re-reviews and adjudicates rejected findings. At most 5
+   phase, and diff, briefed per `code-review`. Its `Verify with:` lists the
+   phase's checks; reviewers run only those, never a full suite alongside
+   another agent's, unless the packet asks. Resume the Builder with actionable
+   findings. The Builder validates each against the code, confirms, corrects,
+   or rejects it with evidence, and fixes only confirmed findings. The
+   Reviewer/Judge re-reviews and adjudicates rejected findings. The cap is 5
    reviews per phase, or 8 for a complex phase (spans repos, or changes an
-   auth, session, concurrency or persistence boundary); fix the cap in the
-   plan. After the PR opens, CI and bot rounds continue the last phase's count;
-   live-verification fixes (step 5) count separately. Stop and take it to the
-   user, with the area and a design alternative, when a review's new Critical
-   or Important findings include one the last fix caused, or the last allowed
-   review still has confirmed findings. A fix that adds
-   a module, store or protocol is a plan change: ask first. Port a fix to
-   sibling repos only after its own re-review is clean, then review each port.
-   Carry confirmed, rejected, and unresolved findings forward with their
-   evidence and resulting changes in the existing review report.
-4. **Live verify:** runs once per phase, right after the review loop ends
-   clean (or the user lets it continue past the cap), never after each fix
-   round. Default is to run it. Assign a
-   Verifier whenever the phase's diff touches anything that can be executed or
-   seen: CLI commands, servers, daemons, API/HTTP/webhook handlers, tracker or
-   other external-service integrations, DB schema or migrations, scripts,
-   config loading, UI. It exercises the change by running the app, CLI, TUI,
-   server, or browser flow. It does not edit code.
+   auth, session, concurrency or persistence boundary); the plan's
+   roles-and-caps block holds the one value. After the PR opens, CI and bot
+   rounds continue the last phase's count; live-verification fixes (step 5)
+   count separately. Each re-review finding carries `caused-by-last-fix:
+   yes/no` and `adds-mechanism: yes/no`. Stop and take it to the user, with
+   the area and a design alternative, when:
+   - a Critical or Important (High or Medium) finding has `yes` in either
+     field; the reviewer's call stands, don't re-judge it;
+   - the last allowed review still has confirmed findings. At the cap, stop:
+     checking the fixes yourself is not a review round.
+
+   A fix that adds a module, store or protocol is a plan change: ask first.
+   Port a fix to sibling repos only after its own re-review is clean, then
+   review each port. Carry confirmed, rejected, and unresolved findings forward
+   with their evidence and resulting changes in the existing review report.
+4. **Live verify:** a Verifier dispatch, once per phase, right after the review
+   loop ends clean (or the user lets it continue past the cap), never after
+   each fix round. It runs the plan's `Live:` checks and exercises the change
+   by running the app, CLI, TUI, server, or browser flow. It does not edit
+   code. Required whenever the phase's diff touches anything that can be
+   executed or seen: CLI commands, servers, daemons, API/HTTP/webhook handlers,
+   tracker or other external-service integrations, DB schema or migrations,
+   scripts, config loading, sandbox profiles, UI.
    - Verification skill: if the repo has one (`verify-*` under `.claude/skills/`,
      `.agents/skills/` or `.cursor/skills/`), follow it; otherwise use the `run`
      skill. If neither gives a recipe, use these defaults instead of skipping:
@@ -227,8 +250,8 @@ but that commit goes back to the Reviewer/Judge before it is pushed or attested.
      failures, and what it could not run and why.
    - Skip only when the diff changes nothing runnable (docs, comments, pure
      types, formatting) or the Verifier cannot run it (missing credentials,
-     service or hardware). "Tests pass" is not a reason to skip. Every skip
-     states its reason in the report to the user; never skip silently.
+     service or hardware). "Tests pass" is not a reason to skip. Record the
+     reason in the phase table and the report to the user; never skip silently.
 5. **Live-verification fix:** skipped when step 4 passes or is skipped.
    Otherwise resume the Builder with the failures, validated as in step 3. The
    Reviewer/Judge inspects the fix diff, then the Verifier reruns only the
@@ -247,10 +270,22 @@ but that commit goes back to the Reviewer/Judge before it is pushed or attested.
    (an irreversible data change, a removed public API or protocol, anything a
    revert cannot undo) or **two-way door**, with one line of reasoning.
 
-Commit after each phase that changed the repository, once its checks pass, in
-the orchestrator and scoped to that phase, so phases stay separately
-reviewable and revertable. Never push or open a PR without explicit approval;
-an invoked `ship` skill is that approval for its own task.
+### Commit gate
+
+Commit a phase, in the orchestrator and scoped to that phase, only when its
+row shows:
+
+1. **Review:** the last review is Clean, with its SHA. A last review that is
+   not Clean needs the user's explicit OK, recorded in the row.
+2. **Verify:** a step-4 Verifier report path, or a recorded skip reason.
+   Review rounds, the Builder's own checks and your typecheck or test run are
+   not verification.
+3. **Fill the row** with the commit SHA before the next dispatch.
+
+Never push or open a PR without explicit approval; an invoked `ship` skill is
+that approval for its own task.
+
+### Pushes, decisions and base facts
 
 Before the first push, run the repo's prescribed pre-push checks; with none,
 read the CI workflows and run their commands, grouped as CI groups them. A red

@@ -1,5 +1,7 @@
 # Hooks
 
+ULIS 0.14 does not build this directory. Global Claude Code hooks go in [`raw/claude/settings.json`](../raw/claude/settings.json), with their scripts in [`raw/claude/hooks/`](../raw/claude/hooks/), which install to `~/.claude/hooks/`.
+
 Event-driven automation scripts that execute automatically in response to agent lifecycle events. Hooks allow you to enforce policies, run side effects, and integrate external systems without modifying agent prompts.
 
 ## File Format

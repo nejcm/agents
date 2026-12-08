@@ -16,5 +16,19 @@
   "attribution": {
     "commit": "",
     "pr": ""
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/hooks/orchestration-compact.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }

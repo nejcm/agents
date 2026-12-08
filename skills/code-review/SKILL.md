@@ -42,6 +42,8 @@ For every issue include:
 - What is wrong
 - Why it matters
 - How to fix, if not obvious
+- On a re-review after fixes: `caused-by-last-fix: yes/no` and `adds-mechanism: yes/no` (the finding
+  concerns, or its fix needs, a module, store, sweep or protocol the plan does not have)
 
 ## When To Use
 
