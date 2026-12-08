@@ -70,10 +70,10 @@ When Fable is not available default to Opus.
 ## Review routing
 
 Review cross-family, chosen from the actual author of each artifact: Claude
-(Fable, Opus, Sonnet) work goes to GPT Sol or Antigravity neon, 
-GPT work to Opus or Antigravity neon. Any other family defaults to a Claude reviewer. 
-For very complex work or changes touching crucial systems have a second reviewer 
-from different family from first reviewer but prefer Fable.
+(Fable, Opus, Sonnet) work goes to GPT Sol or Antigravity Neon, GPT work to
+Opus or Antigravity Neon. Any other family defaults to a Claude reviewer. For
+very complex work or changes touching crucial systems, add a second reviewer
+from a different family than the first; prefer Fable.
 
 Apply this to plans, implementations, and substantive fixes. Track the actual
 model that authored the artifact, including after a fallback; a GPT wrapper
@@ -167,17 +167,18 @@ perform all repository inspection, planning, edits, review, and checks. The one
 exception: the orchestrator may fix a docs- or comment-only review nit itself,
 but that commit goes back to the Reviewer/Judge before it is pushed or attested.
 
-Before every dispatch and every commit, re-read this section and the plan's
-phase table. Compaction drops this text from context; the table on disk is the
-phase state, not your memory or a summary.
+Before every dispatch and every commit, re-read the plan file (its path is
+the one fact to carry through compaction) and this section. The plan file's
+phase table is the phase state, not your memory or a summary.
 
 1. **Plan:** assign a Planner. Without a plan, it produces scope, success
    criteria, risks, checks, the testing seams, and ordered phases, each a
    separately reviewable unit with its own success criteria and checks. With a
    user-supplied plan, it checks rather than rewrites: every phase has success
    criteria and checks, the seams are named, the order works; the plan's own
-   phases stay. Either way it returns open questions instead of guessing at
-   them, and every phase gets a `Live:` line naming at least one check a
+   phases stay, but it adds any missing `Live:` lines. Either way it returns
+   open questions instead of guessing at them, and every phase gets a `Live:`
+   line naming at least one check a
    Verifier runs that the test suite does not already cover (the CLI, server,
    script or sandbox run against scratch config or data), or a step-4 skip
    reason. "Nothing beyond tests", "in-process" or a restated test command is
@@ -185,11 +186,18 @@ phase state, not your memory or a summary.
    session, then get the plan approved once. Save it outside the repo and pass
    it to delegates by path. The plan keeps one roles-and-caps block (model per
    role, one review cap value), edited in place when the user changes it, never
-   appended to. After approval, add the phase table to the plan file and update
-   it after each step:
+   appended to. After approval, append this run block to the plan file
+   verbatim and update the table after each step, so the gate survives
+   compaction even when this skill's text does not:
 
-   | Phase | Built | Clean-review SHA | Verify report or skip reason | Commit SHA |
-   | ----- | ----- | ---------------- | ---------------------------- | ---------- |
+   ```markdown
+   ## Run state
+   Per phase: build → review loop until Clean → Verifier runs `Live:` (or
+   record skip reason) → commit. No cell may be filled from memory.
+
+   | Phase | Build SHA | Clean-review SHA | Verify report or skip reason | Commit SHA |
+   | ----- | --------- | ---------------- | ---------------------------- | ---------- |
+   ```
 
    Then run every phase without further checkpoints; only the
    stops the caller defines and step 3's escalations interrupt. Run steps 2–5
@@ -214,11 +222,12 @@ phase state, not your memory or a summary.
    yes/no` and `adds-mechanism: yes/no`. Stop and take it to the user, with
    the area and a design alternative, when:
    - a Critical or Important (High or Medium) finding has `yes` in either
-     field; the reviewer's call stands, don't re-judge it;
+     field; the reviewer's call stands, don't re-judge it. This covers a fix
+     that adds a module, store or protocol, which is a plan change;
    - the last allowed review still has confirmed findings. At the cap, stop:
      checking the fixes yourself is not a review round.
 
-   A fix that adds a module, store or protocol is a plan change: ask first.
+   A Builder that needs a new module, store or protocol asks before adding it.
    Port a fix to sibling repos only after its own re-review is clean, then
    review each port. Carry confirmed, rejected, and unresolved findings forward
    with their evidence and resulting changes in the existing review report.
@@ -226,7 +235,7 @@ phase state, not your memory or a summary.
    loop ends clean (or the user lets it continue past the cap), never after
    each fix round. It runs the plan's `Live:` checks and exercises the change
    by running the app, CLI, TUI, server, or browser flow. It does not edit
-   code. Required whenever the phase's diff touches anything that can be
+   code. It applies whenever the phase's diff touches anything that can be
    executed or seen: CLI commands, servers, daemons, API/HTTP/webhook handlers,
    tracker or other external-service integrations, DB schema or migrations,
    scripts, config loading, sandbox profiles, UI.
@@ -275,7 +284,8 @@ phase state, not your memory or a summary.
 Commit a phase, in the orchestrator and scoped to that phase, only when its
 row shows:
 
-1. **Review:** the last review is Clean, with its SHA. A last review that is
+1. **Review:** the last review is Clean (no confirmed or unresolved findings
+   left), with its SHA. A last review that is
    not Clean needs the user's explicit OK, recorded in the row.
 2. **Verify:** a step-4 Verifier report path, or a recorded skip reason.
    Review rounds, the Builder's own checks and your typecheck or test run are
