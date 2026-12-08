@@ -19,7 +19,6 @@ For each comment, take this action:
 
 Once this is done:
 
-- Create a lint rule banning comments for <this section of the code> in the repo
+- Create a lint rule banning comments for what you think best in the repo
 - Take a ratchet approach, assuming not all comments will be deleted this PR
-- Create a /delete-comment skill in this repository so we can repeat this process later
 - Estimate for me how many lines of code we'll shed by deleting all comments
