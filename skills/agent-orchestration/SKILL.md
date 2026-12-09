@@ -292,7 +292,7 @@ row shows:
    not verification.
 3. **Fill the row** with the commit SHA before the next dispatch.
 
-Never push or open a PR without explicit approval; an invoked `ship` skill is
+Never push or open a PR without explicit approval; an invoked `ship-it` skill is
 that approval for its own task.
 
 ### Pushes, decisions and base facts
@@ -405,7 +405,7 @@ Call a result independent only if another model actually produced it.
 
 For persistent goals, track observable completion criteria; persistence never
 authorizes rebases, branch changes, closing or merging PRs, deployments, or
-other external effects without the user's explicit approval. Under `ship`,
+other external effects without the user's explicit approval. Under `ship-it`,
 merging stays with the repo's merge gate, never the agent.
 
 Watching background runs, collecting artifacts, and diagnosing a stalled

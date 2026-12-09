@@ -1,6 +1,6 @@
 ---
-name: ship
-description: Use when the user says /ship or asks to take a task all the way to a merged PR
+name: ship-it
+description: Use when the user says /ship-it or asks to take a task all the way to a merged PR
 category: workflow
 disable-model-invocation: true
 ---
@@ -10,12 +10,12 @@ disable-model-invocation: true
 Invoking this skill is the user's approval, for this task only, to branch, commit, push,
 open a PR, push verify media to the `verify-media` branch, post the `agent-review` commit
 status, set the `ship`, `ship:eligible` and `needs-human` labels, and, in local mode only, merge
-a PR the local gate passes. `/ship --no-merge <task>` withdraws the merge approval: local mode
+a PR the local gate passes. `/ship-it --no-merge <task>` withdraws the merge approval: local mode
 runs the gate and sets its label but doesn't merge; GitHub mode doesn't add `ship`.
 
-`/ship --auto <task>` removes the human checkpoints: questions and decisions that would go to
+`/ship-it --auto <task>` removes the human checkpoints: questions and decisions that would go to
 the user are researched and decided by delegates and recorded for review at the end (see
-"Auto mode"). Flags combine (`/ship --auto --no-merge <task>`).
+"Auto mode"). Flags combine (`/ship-it --auto --no-merge <task>`).
 
 ## Gate mode
 
@@ -48,7 +48,7 @@ first, then follow [`references/setup.md`](references/setup.md). Bump the `# mer
 
 ## Lanes
 
-Sort the task first and state the lane in one line; the user can override it (`/ship fix: …`).
+Sort the task first and state the lane in one line; the user can override it (`/ship-it fix: …`).
 
 - **feature**: a plan was supplied, or the work needs more than one phase, a new module or
   interface, or a product decision.
@@ -173,7 +173,7 @@ questions, the plan approval, a product choice that can't be inferred) goes to d
   returns findings the Planner fixes (at most 2 rounds, then it is a stop).
 
 Record each one, as it is made, in the local, never-committed file
-`$(git rev-parse --git-common-dir)/ship/<branch>/auto-decisions.md` (every lane), and in the PR body under
+`$(git rev-parse --git-common-dir)/ship-it/<branch>/auto-decisions.md` (every lane), and in the PR body under
 `Auto decisions`: the question, the options, the pick, why, the evidence, and the commit or
 phase it shaped. Pick the choice that is cheapest to undo when the evidence is even.
 

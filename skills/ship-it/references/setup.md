@@ -1,6 +1,6 @@
 # Merge gate setup
 
-Paths are relative to the ship skill's directory. Optional, once per repo.
+Paths are relative to the ship-it skill's directory. Optional, once per repo.
 
 Local mode needs no setup. Installing the gate moves enforcement onto GitHub: it runs from the
 default branch where the agent can't edit it, and required checks back it. The gate is three

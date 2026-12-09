@@ -1,4 +1,4 @@
-# ship
+# ship-it
 
 Takes a task to a merged PR: implement, cross-family review, verify, open the PR, get CI green,
 then let a **merge gate** decide whether it merges or waits for a human. Works with no setup.
@@ -15,7 +15,7 @@ then let a **merge gate** decide whether it merges or waits for a human. Works w
 ## Flow
 
 ```
-/ship <task>  → lane: fix | bug | feature
+/ship-it <task>  → lane: fix | bug | feature
   ├─ fix:     branch → build → cross-family review/fix → verify if runnable → file-pr
   ├─ bug:     branch → debugging: failing test first → as fix
   └─ feature: plan → questions + one approval → branch → per phase: fresh builder → review/fix → verify → commit
@@ -33,8 +33,8 @@ then let a **merge gate** decide whether it merges or waits for a human. Works w
 
 After plan approval the loop runs to completion. It stops only for a human reviewer's comment, a
 `needs-human` verdict, an irreversible or product decision it can't infer, or a fix loop at its
-bound. With `/ship --auto`, plan questions, the plan approval and product choices are researched
-and decided by delegates and recorded under `Auto decisions` (PR body and a local, uncommitted `auto-decisions.md` under `$(git rev-parse --git-common-dir)/ship/<branch>/`);
+bound. With `/ship-it --auto`, plan questions, the plan approval and product choices are researched
+and decided by delegates and recorded under `Auto decisions` (PR body and a local, uncommitted `auto-decisions.md` under `$(git rev-parse --git-common-dir)/ship-it/<branch>/`);
 only irreversible actions still stop, and a run with any auto decision ends unmerged for review.
 Conflicts, a branch behind its base, a missing bot review and pre-existing or flaky CI are
 handled or reported, not stops.
