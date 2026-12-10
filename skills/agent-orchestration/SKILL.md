@@ -124,7 +124,7 @@ At each dispatch, confirm through `model-dispatch` that the chosen mechanism
 supports the model, effort, tools, and isolation needed. Prefer:
 
 1. A capable host-native subagent/workflow.
-2. A non-interactive CLI of a *different* host — see the reference table in
+2. A non-interactive CLI of a *different* host — see the CLI traps in
    `model-dispatch`.
 3. Local work, disclosing any lost specialization or independent review.
 

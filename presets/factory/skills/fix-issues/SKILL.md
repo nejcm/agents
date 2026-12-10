@@ -87,8 +87,8 @@ results reach it only as projected enum lines, and the user reads the reports an
 
 ## Dispatch
 
-Role, model and effort per `agent-orchestration`; invocation per `model-dispatch`'s Claude CLI
-reference. v1 runs every shell stage with Claude Code as a standalone process: a native subagent
+Role, model and effort per `agent-orchestration`; invocation per `model-dispatch`.
+v1 runs every shell stage with Claude Code as a standalone process: a native subagent
 would inherit this session's tools, permissions and context. Other CLIs are later.
 
 ```bash
