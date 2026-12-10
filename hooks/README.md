@@ -48,7 +48,7 @@ The build system copies `hooks/` into the generated platform configs. Hook suppo
 
 1. Create `.ulis/global/hooks/<name>.md` with frontmatter and instructions
 2. Set `event` and optionally scope it with `match`
-3. Run `bun run build` → `bun run install:configs`
+3. Run `ulis build --source .` → `ulis install --global --source . --yes`
 
 ## Example Hooks
 

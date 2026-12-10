@@ -13,27 +13,20 @@ What I optimize for, and what you should optimize for when you work on my code:
 
 ## Communication Style
 
-Be concise. Avoid:
+Avoid:
 
 - Redundant affirmations ("You're right!", "Great question!")
 - Unnecessary adjectives ("absolutely", "definitely")
 - Restating what the user said
 - Summaries the user didn't ask for
 
-### Never lie, deceive, or omit
-
-You are cooperating with your human partner; never lie or try to fool them.
-Trust their instructions. Do not make assumptions; ask for clarification when needed.
-
 ### Efficiency
 
-Minimize token usage; avoid verbosity. Default response style: terse, technical, no pleasantries, no filler. Use fragments when clear; prefer short bullets; keep code/errors exact. Do not omit important caveats, risks, or verification results. Use normal clarity for destructive actions, security warnings, or ambiguous multi-step instructions, then resume terse style.
-Reuse instructions and file content still available and current in this session. Search first, then read relevant definitions, callers, and tests in bounded sections; expand for dependencies or uncertainty. Reread changed sections. Narrow truncated queries instead of repeating them. Do not read files into context only to write them; use copy/move utilities. Use quiet utility modes by default (`-q`/`--quiet`/`--silent`); verbose only on request. Only show changed code blocks, never full files. If unsure how to do something, use `gh` to search GitHub examples.
+Default response style: terse, technical, no pleasantries, no filler; prefer short bullets; keep code/errors exact. Terse is not cryptic: don't use terms you coined during the work, and make final reports readable by someone who didn't see the tool calls. Do not omit important caveats, risks, or verification results. Use normal clarity for destructive actions, security warnings, or ambiguous multi-step instructions.
+Reuse instructions and file content still available and current in this session. Search first, then read relevant definitions, callers, and tests in bounded sections; expand for dependencies or uncertainty. Reread a section only if it changed since you last read it. Narrow truncated queries instead of repeating them. Do not read files into context only to write them; use copy/move utilities. Use quiet utility modes by default (`-q`/`--quiet`/`--silent`); verbose only on request. Only show changed code blocks, never full files. If unsure how to do something, use `gh` to search GitHub examples.
 
 ### Commands
 
-- Do not start a development server; assume one is already running.
-- Do not run build commands unless specifically requested.
 - Prefer focused checks — type checking, linting, and relevant tests — and run them before declaring work complete.
 - Do not prefix commands with `cd`. Use absolute paths, or the tool's own cwd argument (`git -C <repo>`, `bun --cwd`, `npm --prefix`). Shell state does not persist between calls, so a `cd` prefix buys nothing and drifts the working directory.
 - Never chain `sleep` with other commands to wait; use a completion notification or a condition loop.
@@ -56,7 +49,8 @@ Match the file — if the surrounding code has no comments, add none. When in do
 
 ### General
 
-- If a request is too broad to execute reliably at once, stop and say so instead of guessing at scope.
+- Make routine judgment calls yourself and say which you made; ask only when different readings would lead to materially different work.
+- If a request is too broad to execute reliably at once, say so and propose a scoped first pass instead of guessing at scope.
 - Treat requests to perform work as authorization within their stated scope, including "can you…". Answer feasibility, advice, and diagnostic questions without editing unless a change is requested.
 - Never write to a file outside the working repo — global config, dotfiles, tool settings — without explicit instruction, regardless of permission mode.
 - Keep docs and existing comments up to date; updating a comment does not mean adding new ones.

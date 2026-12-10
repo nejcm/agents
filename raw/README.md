@@ -8,39 +8,29 @@ Platform-specific source fragments that are injected verbatim into generated con
 raw/
 ├── all/        # Injected into every platform's generated output
 ├── claude/     # Claude Code-specific injections
-├── codex/      # Codex-specific injections
-├── cursor/     # Cursor-specific injections
-├── opencode/   # OpenCode-specific injections
-└── forgecode/  # ForgeCode-specific injections
+└── codex/      # Codex-specific injections
 ```
+
+Other platforms ULIS supports (`cursor/`, `opencode/`, `forgecode/`) are picked up the same way if their directory is created.
 
 ## How It's Used
 
-During `bun run build`, the build system reads each subdirectory and copies its contents into the corresponding platform's generated output directory:
+During `ulis build --source .`, the build system reads each subdirectory and copies its contents into the corresponding platform's generated output directory:
 
 | Source dir       | Destination            |
 | ---------------- | ---------------------- |
 | `raw/all/`       | All platform outputs   |
 | `raw/claude/`    | `generated/claude/`    |
 | `raw/codex/`     | `generated/codex/`     |
-| `raw/cursor/`    | `generated/cursor/`    |
-| `raw/opencode/`  | `generated/opencode/`  |
-| `raw/forgecode/` | `generated/forgecode/` |
+| `raw/<platform>/` | `generated/<platform>/` |
 
 Files in `raw/all/` are copied to **every** platform's generated directory.
-
-`raw/common/` is no longer recognized. Rename existing `raw/common/` directories to `raw/all/`.
 
 ## Current Files
 
 ### `AGENTS.md`
 
-Cross-platform agent instructions injected into every tool's config. Contains:
-
-- **Communication style** — be concise, no filler phrases, no unsolicited summaries
-- **Honesty policy** — never lie, never omit, ask for clarification when unsure
-- **Efficiency rules** — minimize tokens, search before reading, use quiet flags, show diffs not full files
-- **Coding rule** — always apply the `coding-principles` skill before writing, reviewing, or refactoring code
+Cross-platform agent instructions injected into every tool's config and installed as the global `AGENTS.md`. Sections: who you're working with, communication style, efficiency, commands, code style and comments, general rules, no agent attribution.
 
 ## When to Use `raw/` vs Other Directories
 
@@ -55,5 +45,5 @@ Cross-platform agent instructions injected into every tool's config. Contains:
 ## Adding a Raw Fragment
 
 1. Create the file in the appropriate subdirectory (`raw/all/`, `raw/claude/`, etc.)
-2. Run `bun run build` — the file will be copied into the generated output
-3. Run `bun run install:configs` to deploy
+2. Run `ulis build --source .` — the file will be copied into the generated output
+3. Run `ulis install --global --source . --yes` to deploy
