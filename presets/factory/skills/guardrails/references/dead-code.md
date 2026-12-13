@@ -2,8 +2,7 @@
 
 Unused files, exports, declarations and dependencies, for any language. The general part holds
 for every tool; [Verified: knip (JS/TS)](#verified-knip-jsts) is the one tool run end to end.
-Any other tool follows the general part with commands from its current docs, cited, and is
-reported unverified until run on a real repo ([Invocation](../SKILL.md#invocation)).
+Any other tool is *unverified* ([Invocation](../SKILL.md#invocation)).
 
 ## What the tool must find
 
@@ -31,8 +30,8 @@ monorepo with two languages is two adoptions.
 | Kotlin, Java | detekt, PMD unused-code rules | unused private members |
 | C# | Roslyn `IDE0051`, `IDE0052` | unused private members |
 
-Only the knip row was run here; the others are names to check, unverified. Any other stack: find
-the current tool the same way, or report none found.
+Only the knip row was run here; the others are *unverified*. Any other stack: find the current
+tool the same way, or report none found.
 
 ## Configure
 
@@ -51,7 +50,8 @@ real finding that later takes its place.
 - **Public API** of a library: exports used by no file in the repo are its purpose. Declare the
   package's entry points or mark the symbols public; do not turn the export rule off.
 - **Tests**: decide once whether test code counts as a use. Code used only by tests is dead in
-  production; a tool with a production mode reports it. This slice adopts the default mode only.
+  production; a tool with a production mode reports it. Adopt the default mode
+  ([one mode, one baseline](#best-practices)).
 
 ## Baseline
 
@@ -67,7 +67,7 @@ real finding that later takes its place.
   named, removed exits 0. Two limits seen there: a listed name hides every later unused
   declaration with that name, in any file, and an entry whose code is gone is not reported.
   Usable as the baseline with both stated to the owner; the identity comparison above has
-  neither. Not run on a real repo or in CI: unverified.
+  neither. Not run on a real repo or in CI: *unverified*.
 - Never a count. Ask who owns the baseline before writing it.
 
 ## Negative control
@@ -137,15 +137,14 @@ For the user, not run by this skill:
 
 ## Profile line
 
-`<tool> <version>, <pending / adopted at <short SHA>>; config <file / defaults>; baseline <file>,
-owner <who>; advisory; CI <workflow> / <job> step "<name>"; negative control <YYYY-MM-DD> pass
-(<exit codes>); promote when <criterion>; exclusions <patterns / none>`, with `unverified` after
-the version for any tool but knip.
+The profile's [`Guardrails` line](../../setup-factory/references/profile.md), advisory, with
+`unverified` after the version for any tool but knip. knip's names baseline
+`.knip-suppressions.json`, step `"knip (advisory)"` and negative control exit codes `(0, 1, 0)`.
 
 ## Verified: knip (JS/TS)
 
-For JS/TS repos (a `package.json` at the root). Commands, flags and file names below are from
-<https://knip.dev> as read on 2026-12-13
+For JS/TS repos (a `package.json` at the root); per-workspace baselines are not covered.
+Commands, flags and file names below are from <https://knip.dev> as read on 2026-12-13
 ([getting started](https://knip.dev/overview/getting-started),
 [configuration](https://knip.dev/overview/configuration),
 [bulk suppressions](https://knip.dev/features/bulk-suppressions),
@@ -154,10 +153,7 @@ For JS/TS repos (a `package.json` at the root). Commands, flags and file names b
 [CI](https://knip.dev/guides/using-knip-in-ci)). Recheck them when the installed major is not 6.
 
 Run live on 2026-12-13 with knip 6.55.0 (npm 11, pnpm 11.3, yarn 1.22, bun 1.4; GitHub-hosted
-`ubuntu-latest`): the installs, the baseline, the negative control and the CI step below. Bulk
-suppressions first shipped in 6.55.0 ("Support bulk suppressions (#1532)", its
-[release notes](https://github.com/webpro-nl/knip/releases/tag/knip%406.55.0); `knip@6.54.0
---help` lists no `--suppress-all`); step 2 still checks the installed one.
+`ubuntu-latest`): the installs, the baseline, the negative control and the CI step below.
 
 ### Detect
 
@@ -237,9 +233,8 @@ manager (`npm` shown; `pnpm add -D --save-exact`, `yarn add -D --exact`, `bun ad
    also takes a path outside the project root, absolute or relative to the working directory; a path with no file there means
    no suppressions, so every baselined finding is reported and the run exits 1.
 
-   A checkout with `persist-credentials: false` in a private repo cannot run that fetch
-   ([CI step](#ci-step)). There, add `env: GH_TOKEN: ${{ github.token }}` to the step and replace
-   the lines from `depth=""` to `git show` with:
+   With `persist-credentials: false` in a private repo, add the `GH_TOKEN` env from
+   [CI step](#ci-step) and replace the lines from `depth=""` to `git show` with:
 
    ```bash
    trap 'rm -f .knip-suppressions.base.json' EXIT
@@ -256,12 +251,3 @@ For the user, not run by this skill:
   them.
 - An entry may carry extra fields (`"ticket"`, an owner); knip keeps them and gives them no
   meaning.
-
-### knip profile line
-
-`knip <version>, <pending / adopted at <short SHA>>; config <file / defaults>; baseline .knip-suppressions.json, owner <who>;
-advisory; CI <workflow> / <job> step "knip (advisory)"; negative control <YYYY-MM-DD> pass
-(0, 1, 0); promote when <criterion>; exclusions <ignore patterns, workspaces / none>`.
-
-Not covered by this slice: production and strict modes (each has its own suppressions file and
-needs its own CI step), and per-workspace baselines.

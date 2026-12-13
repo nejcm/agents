@@ -1,8 +1,7 @@
 # Live test checklist
 
 Run before merging changes to the run scripts, oncue specs or setup checks. Unit tests cover the
-logic; this covers the scheduler, the platform tools and real model calls. Past results live in git
-history (`mac-test-report*.md`, `linux-live-test-report.md`).
+logic; this covers the scheduler, the platform tools and real model calls.
 
 ## Rules
 

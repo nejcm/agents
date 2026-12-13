@@ -627,7 +627,7 @@ sys.exit(1 if spec else p.returncode)
                 self.assertEqual([x for x in names if f"overlay-{x}" in prompt], [n])
                 if n in ("reproduce", "fix", "verify"):
                     self.assertLess(prompt.index(f"overlay-{n}"), prompt.index("end your record with escalated:"))
-                    self.assertRegex(prompt, rf"overlay-{n}\n+No git commit")
+                    self.assertRegex(prompt, rf"overlay-{n}\n+Work only in the working directory and \$evidence;")
                     self.assertTrue(prompt.endswith(f"Stage: {n}."))
         for n in names:
             with open(f"{self.repo}/.factory/automations/issue-pipeline.{n}.local.md") as f:
@@ -1344,7 +1344,7 @@ sys.exit(1 if spec else p.returncode)
         self.assertEqual(self.remote_heads(), "")
         self.assertEqual(self.stage_calls("2") + self.gh_writes(), [])
 
-    def test_stage_prompts_name_the_stage_and_keep_fix_rules_to_the_fix_stage(self):
+    def test_stage_prompts_carry_only_their_own_stage_file_and_keep_fix_rules_to_the_fix_stage(self):
         self.gh_state({1: {}}, [])
         r = self.run_pipeline({"1": {}})
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -1352,7 +1352,11 @@ sys.exit(1 if spec else p.returncode)
         self.assertEqual(sorted(seen), ["fix", "reproduce", "verify"])
         for n, prompt in seen.items():
             with self.subTest(n):
-                self.assertIn("do only the part for the stage named on the last line.", prompt)
+                with open(os.path.join(FIX_ISSUES, "references", "stages", n + ".md")) as f:
+                    self.assertTrue(prompt.startswith(f.read()))
+                self.assertEqual([h for h in ("# Reproduce\n", "# Fix\n", "# Verify\n") if h in prompt],
+                                 [f"# {n.capitalize()}\n"])
+                self.assertNotIn("other stages", prompt)
                 self.assertTrue(prompt.endswith(f"Stage: {n}."))
                 self.assertEqual("In fix.md" in prompt, n == "fix")
                 self.assertEqual("dependency: <name> <why not in-house>." in prompt, n == "fix")
@@ -1385,8 +1389,8 @@ sys.exit(1 if spec else p.returncode)
                 skill = {"reproduce": "my-repro"}.get(n, "my-" + n)
                 self.assertTrue(prompt.startswith(f"Follow {check}/skills/{skill}/SKILL.md for this stage;"))
                 self.assertEqual(c["skills"], sorted([skill, "house"]))
-                self.assertNotIn("# Reproduce", prompt)
-                self.assertNotIn("# Fix and verify", prompt)
+                for h in ("# Reproduce\n", "# Fix\n", "# Verify\n"):
+                    self.assertNotIn(h, prompt)
                 f, *lines = records[n]
                 self.assertIn(f"Write {c['evidence']}/{f}:", prompt)
                 for line in lines:
@@ -1431,19 +1435,22 @@ sys.exit(1 if spec else p.returncode)
         [review] = [c["prompt"] for c in self.prompts() if not c["evidence"] and "--model" in c["args"]]
         self.assertIn("Judge whether it fixes", review)
 
-    def test_every_record_rule_keeps_escalation_and_defines_its_outcomes(self):
+    def test_every_stage_prompt_states_escalation_once_and_its_record_rule_defines_its_outcomes(self):
         skills = self.user_skills()
         self.gh_state({1: {}}, [])
         r = self.run_pipeline({"1": {}}, skills=skills, stage_skills="[verify]=my-verify")
         self.assertEqual(r.returncode, 0, r.stderr)
-        esc = "end instead with escalated: <credentials|prod-access|ambiguous|out-of-scope> in place of the outcome line"
+        esc = "escalated: <credentials|prod-access|ambiguous|out-of-scope> in place of the outcome line"
         seen = {c["evidence"].rsplit("/", 1)[1]: c["prompt"] for c in self.prompts() if c["evidence"]}
         self.assertEqual(sorted(seen), ["fix", "reproduce", "verify"])
         for n, prompt in seen.items():
             with self.subTest(n):
-                rule = prompt[prompt.index(f"/evidence/{n}/"):]
-                self.assertIn(esc, rule)
+                self.assertEqual(prompt.count(esc), 1)
+                self.assertEqual(prompt.count("dependency: <name>"), n == "fix")
+                self.assertEqual(prompt.count("test-change: <path"), n == "fix")
         self.assertIn("Mode: this run's fix;", seen["verify"])
+        self.assertIn("the profile's test script and its Check recipe (without one, the lint and typecheck scripts)",
+                      seen["verify"])
         for o in ("confirmed (broken twice on base/", "insufficient (broken on both)", "inconclusive (base/ did not reproduce"):
             self.assertIn("verify: outcome=" + o, seen["verify"])
         self.gh_state({2: {}}, [])
@@ -1509,9 +1516,11 @@ sys.exit(1 if spec else p.returncode)
                 prompt = re.search(r"```text\n(.*?)```", f.read().split(head + "\n", 1)[1], re.S)[1]
                 self.assertRegex(prompt, r"section\s+headed\s+## <id>")
                 self.assertIn(line + "\n", prompt)
-        with open(TRIAGE) as f:
-            judge = f.read().split("## Judge\n", 1)[1].split("## Projection", 1)[0]
+                self.assertIn("Read skills/fix-issues/references/judge.md and apply it", " ".join(prompt.split()))
+        with open(os.path.join(FIX_ISSUES, "references", "judge.md")) as f:
+            judge = f.read()
         self.assertNotIn("fix-issues: id=", judge)
+        self.assertNotIn("## Projection", judge)
 
     def test_reproduce_blocked_is_recorded_as_such(self):
         self.gh_state({1: {}}, [])

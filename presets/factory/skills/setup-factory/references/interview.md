@@ -68,7 +68,7 @@ the items the user selected. Skip the phase when there are no gaps.
    the labels that hand it an issue, the head-branch prefix of its PRs, and the URL of its
    [run log](../../agent-analytics/references/run-log.md) with the name of the env var holding
    its token, never the value. What changes is in automate-factory's
-   [external runners](../../automate-factory/references/runners.md#external-runners).
+   [external runners](../../automate-factory/references/external-runners.md).
 10. **Contradictions**: each conflict from phase 1, with both sources named.
 
 ## Output

@@ -1,9 +1,9 @@
 # Adopt
 
 One tool, one gate, one confirmed diff. Every adopted gate meets the contract below; the
-commands come from the reference's verified section for the tool, else from the tool's current
-docs, cited ([Invocation](../SKILL.md#invocation)). "The reference" below is the tool's category
-reference, or those docs when the category has none.
+commands come from the reference's verified section for the tool, else the tool is *unverified*
+([Invocation](../SKILL.md#invocation)). "The reference" below is the tool's category reference,
+or its current docs when the category has none.
 
 ## Contract
 
@@ -27,9 +27,8 @@ reference, or those docs when the category has none.
 ## Steps
 
 1. **Preconditions**: `git status --porcelain --untracked-files=no` is empty (else stop: the
-   diff must hold only this change); the tool's source of commands is settled per
-   [Invocation](../SKILL.md#invocation): a verified section, or its current docs fetched and
-   cited now, the adoption marked `unverified` (docs unreachable: stop); the
+   diff must hold only this change); the tool's source of commands is settled: a verified
+   section, or the current docs of an *unverified* tool, fetched now (unreachable: stop); the
    profile's `Guardrails` line for it, if any, is reconciled with the tree first: the config and
    baseline files it names are in `HEAD` (`git cat-file -e HEAD:<file>`): `pending` becomes
    `adopted at <short SHA>`, then report the line and stop, unless the user asked to re-baseline
@@ -91,9 +90,9 @@ reference, or those docs when the category has none.
 
 ## Legacy APIs
 
-No category reference yet: adopted per the contract with each tool's current docs, unverified
-([Invocation](../SKILL.md#invocation)). The user names the legacy pattern, never the model, and the
-rule kind follows from what it is:
+No category reference: each tool is *unverified* ([Invocation](../SKILL.md#invocation)), adopted
+per the contract. The user names the legacy pattern, never the model, and the rule kind follows
+from what it is:
 
 | Kind | When | Tools |
 | --- | --- | --- |
@@ -109,8 +108,8 @@ integration and end-to-end tests are assessed by fit in [audit](audit.md). Adopt
 follows the contract above for the gate only; what to test and how comes from
 `testing-best-practices` ([Rules](../SKILL.md#rules)). No scheduled run generates property tests.
 
-For property tests and fuzzing that is its "Property tests and fuzzing" section. Guardrails has no
-fuzz reference yet, so `guardrails adopt <fuzzer>` follows the fuzzer's current docs, unverified
-([Invocation](../SKILL.md#invocation)), and departs from this contract in two ways: no baseline (a
-crash found at adoption is fixed or adoption stops), and the per-PR gate replays the corpus only.
+For property tests and fuzzing that is its "Property tests and fuzzing" section. With no fuzz
+reference, `guardrails adopt <fuzzer>` is *unverified* ([Invocation](../SKILL.md#invocation)) and
+departs from this contract in two ways: no baseline (a crash found at adoption is fixed or
+adoption stops), and the per-PR gate replays the corpus only.
 Its negative control is a seeded crashing input the replay must fail on.

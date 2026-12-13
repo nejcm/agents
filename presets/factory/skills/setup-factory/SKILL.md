@@ -1,6 +1,6 @@
 ---
 name: setup-factory
-description: Use when the user asks to set up a repo for unattended agent work, build or refresh its factory profile (.factory/profile.md), or rerun one setup phase (explore, interview, run, verification, analytics, baselines, handoff)
+description: Profile a repo and prepare it for unattended agent work
 category: workflow
 disable-model-invocation: true
 ---
@@ -65,23 +65,8 @@ your reply.
 6. **Repo baselines**: [`references/baselines.md`](references/baselines.md). CI durations and
    rerun counts, named steps, bundle size and local check timings measured once; missing ones
    recorded as unavailable.
-7. **Hand-off**: summarize the profile in five lines or fewer, list what stayed unavailable or
-   unverified, list the profile's missing `Agent setup` items, plus unknown ones the interview
-   found uncovered, its `Prose to convert` rules, each with the check that would replace it, the
-   `Enforcement` checks that run as a local script only or in a CI job not known to be required,
-   and its `Feature workflow` (the chain found, or the missing step), as suggestions the user can add to their agent config (nothing is written
-   outside `.factory/` and no tool is installed). For the `Enforcement` gaps and `Prose to convert` rules, point to `guardrails audit` (the full
-   read-only checklist) and `guardrails adopt <tool>` (one tool per confirmed diff).
-   A dead-code gap names one tool per language in `Stack`, as `guardrails adopt <tool>`:
-   - JS/TS: `guardrails adopt knip`, the verified one.
-   - Any other language: a tool picked per guardrails'
-     [dead-code tools](../guardrails/references/dead-code.md#choosing-a-tool) (examples; check
-     its current docs, prefer a better one if it exists), with its docs link, marked unverified.
-
-   Any other gap is named without a tool. Then offer to schedule recurring work, saying that the automations that
-   read the verify skill (`issue-pipeline`, `new-error-triage`, `maintain-verification`)
-   stay unavailable until the user commits it to the default branch; this skill never commits. On yes, load `automate-factory` by path (see
-   loading other skills) and follow it from its first step; it reads the profile just written.
+7. **Hand-off**: [`references/handoff.md`](references/handoff.md). Suggestions for the user's
+   agent config and guardrails, then an offer to schedule recurring work.
 
 Write each phase's result to its profile section as soon as the phase ends, in the format of
 [`references/profile.md`](references/profile.md), so a stopped run keeps finished phases.

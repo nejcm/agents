@@ -1,6 +1,6 @@
 ---
 name: fix-issues
-description: Use when the user asks to triage, reproduce or fix issues from a repo's tracker or a factory triage report (issue-pipeline, new-error-triage), on a repo set up with setup-factory
+description: Triage, reproduce and fix tracker issues with proof on base and patch
 category: workflow
 disable-model-invocation: true
 ---
@@ -88,8 +88,8 @@ results reach it only as projected enum lines, and the user reads the reports an
 ## Dispatch
 
 Role, model and effort per `agent-orchestration`; invocation per `model-dispatch`.
-v1 runs every shell stage with Claude Code as a standalone process: a native subagent
-would inherit this session's tools, permissions and context. Other CLIs are later.
+Every shell stage runs as a standalone Claude Code process: a native subagent would inherit this
+session's tools, permissions and context.
 
 ```bash
 item=$PWD/.factory/reports/fix-issues/tmp/fix-<id>  # absolute: the stage runs in $dir
@@ -97,10 +97,11 @@ check=$item/check/<stage> evidence=$item/evidence/<stage>
 mkdir -p "$check" "$evidence"
 git archive "<baseline sha>" .cursor/skills/verify-<app> | tar -x -C "$check"
 cp <stage inputs> "$check/"
-printf '%s\n' 'No git commit or git push, no gh, no tracker or chat writes, no edits outside the working directory and $evidence.' \
-  'The reference above also covers the coordinator and other stages: do only the part for the stage named on the last line.' \
+printf '%s\n' 'Work only in the working directory and $evidence; the coordinator commits and publishes.' \
+  'No git commit or git push, no gh, no tracker or chat writes, no edits outside the working directory and $evidence.' \
+  'When going on would mean guessing, say what is missing above the last line and make it escalated: <reason> in place of the outcome line: credentials (a secret or account), prod-access (production data or systems), ambiguous (the spec leaves the right behaviour open) or out-of-scope (the fix reaches past the feature in the spec).' \
   > "$item/bans.md"
-prompt="$(cat <reference file> "$item/bans.md"; echo "<the stage's record from Records>")
+prompt="$(cat <this skill's dir>/references/stages/<stage>.md "$item/bans.md"; echo "<the stage's record from Records>")
 Stage: <stage>."
 (unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_PROFILE \
   ANTHROPIC_FEDERATION_RULE_ID ANTHROPIC_ORGANIZATION_ID ANTHROPIC_BASE_URL ANTHROPIC_CUSTOM_HEADERS \
@@ -126,10 +127,12 @@ cd "$dir" && check=$check evidence=$evidence timeout <stage minutes>m claude -p 
 - **Budget**: per stage from the profile's per-run caps (default 30 minutes, 200 turns):
   `timeout` (`gtimeout` on macOS without `timeout`, from Homebrew `coreutils`) and `--max-turns`.
 - **Model tools**: reproduce and verify get `Bash,Read,Grep,Glob`; fix adds `Edit,Write`.
-- **Inputs**: the coordinator copies each stage's inputs (its reference's Inputs list) into
-  `$check` model-free, with the verify skill from the stage's baseline commit; the stage reads
-  journeys only from there. The prompt is the reference file, then `bans.md`, which the
-  coordinator writes with the two lines above, then the stage's record from [Records](#records),
+- **Inputs**: the coordinator copies each stage's inputs (listed in
+  [`reproduce.md`](references/reproduce.md) and [`fix.md`](references/fix.md)) into `$check`
+  model-free, with the verify skill from the stage's baseline commit; the stage reads journeys
+  only from there. `run.md` is the profile's `Run` section, `Scripts` line and `Feature paths`
+  lines. The prompt is the stage's own file in `references/stages/`, then `bans.md`, which the
+  coordinator writes with the three lines above, then the stage's record from [Records](#records),
   then `Stage: <stage>.` (`reproduce`, `fix` or `verify`).
 - Stage reports end with one projected line ([Records](#records)); the coordinator reads only that
   line, and an invalid or missing one is `blocked`. An `escalated: <reason>` line
@@ -139,15 +142,13 @@ cd "$dir" && check=$check evidence=$evidence timeout <stage minutes>m claude -p 
 ### Records
 
 The stage prompt states the record, so a stage run from another skill gets the same contract;
-the references say only what goes in it. Triage's verdict line is in its
+the stage files say only what goes in it. Triage's verdict line is in its
 [Analyze](references/triage.md#analyze) prompt.
 
 - reproduce: `$evidence/repro.md`, last line `repro: outcome=<reproduced|not-reproduced|blocked>`.
 - fix: `$evidence/fix.md`, last line `fix: outcome=<changed|stopped>`.
-- verify (both modes): `$evidence/verify.md`, last line
-  `verify: outcome=<confirmed|insufficient|inconclusive>`.
-- Any stage: `escalated: <credentials|prod-access|ambiguous|out-of-scope>` in place of the outcome
-  line ([escalate](references/reproduce.md#escalate)).
+- verify: `Mode: this run's fix.` or `Mode: an existing fix.`, then `$evidence/verify.md`, last
+  line `verify: outcome=<confirmed|insufficient|inconclusive>`.
 
 ## Claims
 
@@ -237,9 +238,9 @@ on stdin; titles are built from projected fields only.
   [ "$(cat "$s/.gitignore")" = '*' ] && git check-ignore -q "$item/spec.md"
   ```
 - **Loading skills**: the verify skill and `debugging` are read by path inside the stage, never
-  invoked; `disable-model-invocation` blocks that.
+  invoked; `--safe-mode` loads no skills there.
 - **Git after a stage**: coordinator `add`, `commit`, `worktree` and `push` take
   `-c core.hooksPath=/dev/null -c core.fsmonitor=false`, against mistakes only.
 - **Retries**: one corrected retry per stage, then stop and report, per `agent-orchestration`.
 - **Two machines** can both claim an item before its draft PR exists; the second push is
-  rejected and stops. Attended v1 accepts that.
+  rejected and stops. Attended runs accept that.

@@ -78,7 +78,7 @@ In the reply; no file.
 2. **Scorecard**: one row per checklist item with status, evidence and fit.
 3. **Top improvements**: 5 to 10, ranked by payoff over effort. Each: the problem with evidence,
    the concrete change (tool, rule or test, named for this stack), effort (S/M/L), what it
-   replaces or prevents, and `guardrails adopt <tool>`, marked unverified unless the tool has a
+   replaces or prevents, and `guardrails adopt <tool>`, marked *unverified* unless the tool has a
    verified section ([Invocation](../SKILL.md#invocation)). Tools already installed or in the
    standard toolchain come before new dependencies.
 4. **Prose to convert**: agent-facing rules that should become a lint, type, test or CI check,

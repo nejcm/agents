@@ -63,18 +63,23 @@ preflight() {
   ledgers
 }
 
-# $1 stage, $2 its reference: the record it leaves in $evidence; the coordinator reads only its last line.
+stage_escalate_rule='When the stage needs credentials, production access, a decision the spec leaves open, or work outside its feature, do not guess: say what is missing and end your record with escalated: <credentials|prod-access|ambiguous|out-of-scope> in place of the outcome line.'
+stage_test_change_rule='In fix.md, before its last line, one line per existing test file you changed, deleted or renamed (old path): test-change: <path from the repo root>: <one-line reason>. Adding new tests to an existing file without editing any existing line is not a test change: give it no line; the gates then check that its old version still passes on the fix. So never edit an existing line when adding tests: put any new import on its own new line (import b on a new line below the existing import a).'
+stage_dependency_rule='In fix.md, before its last line: prefer existing code and the standard library; add a package only for substantial functionality, with one line per new package: dependency: <name> <why not in-house>.'
+
+# $1 stage: the record it leaves in $evidence; the coordinator reads only its last line.
+# A verify called with mode=existing checks a merged fix instead of this run's.
 record_rule() {
   case $1 in
-    reproduce) echo "Write $evidence/repro.md: the exact steps and commands run (the check verify reruns), both final states, a state value and evidence paths; its last line exactly one outcome line, without the explanation in parentheses after it: repro: outcome=reproduced (the broken state, twice), repro: outcome=not-reproduced (the expected state appeared) or repro: outcome=blocked (a precondition was missing; say which above it). When going on would mean guessing, end instead with escalated: <credentials|prod-access|ambiguous|out-of-scope> in place of the outcome line, as above." ;;
-    fix) echo "Write $evidence/fix.md: root cause, change, tests and what you skipped; its last line exactly fix: outcome=changed or fix: outcome=stopped. When going on would mean guessing, end instead with escalated: <credentials|prod-access|ambiguous|out-of-scope> in place of the outcome line, as above." ;;
+    reproduce) echo "Write $evidence/repro.md: the exact steps and commands run (the check verify reruns), both final states, a state value and evidence paths; its last line exactly one outcome line, without the explanation in parentheses after it: repro: outcome=reproduced (the broken state, twice), repro: outcome=not-reproduced (the expected state appeared) or repro: outcome=blocked (a precondition was missing; say which above it)." ;;
+    fix) echo "Write $evidence/fix.md: root cause, change, tests and what you skipped; its last line exactly fix: outcome=changed or fix: outcome=stopped." ;;
     verify)
-      if [ "$2" = reproduce.md ]; then
+      if [ "${mode-}" = existing ]; then
         echo "Mode: an existing merged fix; base/ is its parent, patch/ the fix commit. Run the check from the spec twice on base/, then twice on patch/."
       else
-        echo "Mode: this run's fix; base/ is the start, patch/ the fix commit. Run repro.md's check twice on base/, then twice on patch/, then the profile's test, lint and typecheck scripts on patch/ and neighbouring journeys that share the changed code."
+        echo "Mode: this run's fix; base/ is the start, patch/ the fix commit. Run repro.md's check twice on base/, then twice on patch/, then the profile's test script and its Check recipe (without one, the lint and typecheck scripts) on patch/, then for each feature whose Feature paths match a changed file, its journey once, expected state."
       fi
-      echo "Write $evidence/verify.md: pass or fail per step, commands run and evidence paths; its last line exactly one outcome line, without the explanation in parentheses after it: verify: outcome=confirmed (broken twice on base/, expected twice on patch/, every step passed), verify: outcome=insufficient (broken on both) or verify: outcome=inconclusive (base/ did not reproduce, a build could not run, or the evidence does not show the deciding state; say which half above the last line). When going on would mean guessing, end instead with escalated: <credentials|prod-access|ambiguous|out-of-scope> in place of the outcome line, as above." ;;
+      echo "Write $evidence/verify.md: pass or fail per step, commands run and evidence paths; its last line exactly one outcome line, without the explanation in parentheses after it: verify: outcome=confirmed (broken twice on base/, expected twice on patch/, every step passed), verify: outcome=insufficient (broken on both) or verify: outcome=inconclusive (base/ did not reproduce, a build could not run, or the evidence does not show the deciding state; say which half above the last line)." ;;
   esac
 }
 
@@ -102,7 +107,7 @@ stage() {
   cp -R "${@:6}" "$check/"
   for s in ${skill:+"$skill"} ${extra_skills[@]+"${extra_skills[@]}"}; do cp -R "$runview/skills/$s" "$check/skills/"; done
   prompt="$(if [ -n "$skill" ]; then echo "Follow $check/skills/$skill/SKILL.md for this stage; its inputs are in $check."
-    else cat "$runview/skills/fix-issues/references/$3"; fi && overlay "$1" && cat "${bans[@]}" && record_rule "$1" "$3" &&
+    else cat "$runview/skills/fix-issues/references/$3"; fi && overlay "$1" && cat "${bans[@]}" && record_rule "$1" &&
     extras "$check/skills")
 Stage: $1."
   check=$check evidence=$evidence run_model "$1" "$(pick "$1")" "$4" "$2" "$item/$1.json" "$prompt" < /dev/null \
@@ -308,7 +313,7 @@ repro_item() {
 
 # $1 the triage ref, #<n> or a SHA: qualified model-free per fix-issues reproduce.md, verify mode.
 verify_item() {
-  local tip v s x b k before after
+  local tip v s x b k before after mode=existing
   commentable
   linked_pr merged
   step=qualify
@@ -341,7 +346,7 @@ verify_item() {
   mkdir -p "$item/verify/base" "$item/verify/patch"
   git archive "$before" | tar -x -C "$item/verify/base"
   git archive "$after" | tar -x -C "$item/verify/patch"
-  stage verify "$item/verify" reproduce.md Bash,Read,Grep,Glob "$before" "$item/spec.md" "$item/run.md"
+  stage verify "$item/verify" stages/verify.md Bash,Read,Grep,Glob "$before" "$item/spec.md" "$item/run.md"
   take "$item/evidence/verify/verify.md" "$item/verify.md"
   escalate "$item/verify.md"
   v=$(verify_outcome "$item/verify.md")
@@ -452,14 +457,11 @@ run_item() {
   mkdir -p "$out"
   r=$(published "$id")
   [ -z "$r" ] || finish skipped "$r"
-  printf '%s\n' 'No git commit (fix stage: only refactor steps per the scope line) or git push, no gh, no tracker or chat writes, no edits outside the working directory and $evidence.' \
-    'Unattended run: never ask a question; nobody answers.' \
-    'When the stage needs credentials, production access, a decision the spec leaves open, or work outside its feature, do not guess: say what is missing and end your record with escalated: <credentials|prod-access|ambiguous|out-of-scope> in place of the outcome line.' \
-    'The reference above also covers the coordinator and other stages: do only the part for the stage named on the last line.' > "$item/bans.md"
-  printf '%s\n' "In fix.md, before its last line, one line $scope_rule" \
-    'In fix.md, before its last line, one line per existing test file you changed, deleted or renamed (old path): test-change: <path from the repo root>: <one-line reason>. Adding new tests to an existing file without editing any existing line is not a test change: give it no line; the gates then check that its old version still passes on the fix. So never edit an existing line when adding tests: put any new import on its own new line (import b on a new line below the existing import a). Changing any existing line of a test file is a test change and needs its line.' \
-    'Prefer existing code and the standard library; add a package only for substantial functionality, with one line in fix.md per new package: dependency: <name> <why not in-house>.' > "$item/bans.fix.md"
-  { awk '/^## /{p = $0 == "## Run"} p' .factory/profile.md; grep '^- Scripts: ' .factory/profile.md || true; } > "$item/run.md"
+  printf '%s\n' 'Work only in the working directory and $evidence; the coordinator commits and publishes.' \
+    'No git commit (fix stage: only refactor steps per the scope line) or git push, no gh, no tracker or chat writes, no edits outside the working directory and $evidence.' \
+    'Unattended run: never ask a question; nobody answers.' "$stage_escalate_rule" > "$item/bans.md"
+  printf '%s\n' "In fix.md, before its last line, one line $scope_rule" "$stage_test_change_rule" "$stage_dependency_rule" > "$item/bans.fix.md"
+  { awk '/^## /{p = $0 == "## Run"} p' .factory/profile.md; grep -e '^- Scripts: ' -e '^- Feature paths ' .factory/profile.md || true; } > "$item/run.md"
   [ -z "$3" ] || verify_item "$3"
   [ "$flow" != handoff ] || hand_item
   [ "$flow" = fix ] || commentable
@@ -470,7 +472,7 @@ run_item() {
   step=reproduce
   mkdir "$item/repro"
   git archive "$start" | tar -x -C "$item/repro"
-  stage reproduce "$item/repro" reproduce.md Bash,Read,Grep,Glob "$start" "$item/spec.md" "$item/run.md"
+  stage reproduce "$item/repro" stages/reproduce.md Bash,Read,Grep,Glob "$start" "$item/spec.md" "$item/run.md"
   take "$item/evidence/reproduce/repro.md" "$item/repro.md"
   escalate "$item/repro.md"
   r=$(outcome_of "$item/repro.md")
@@ -482,7 +484,7 @@ run_item() {
   step=fix
   linked_pr
   git worktree add -q --detach "$item/patch" "$start"
-  stage fix "$item/patch" fix.md Bash,Read,Grep,Glob,Edit,Write "$start" \
+  stage fix "$item/patch" stages/fix.md Bash,Read,Grep,Glob,Edit,Write "$start" \
     "$item/spec.md" "$item/repro.md" "$item/run.md" "$runview/skills/debugging"
   take "$item/evidence/fix/fix.md" "$item/fix.md"
   escalate "$item/fix.md"
@@ -503,7 +505,7 @@ run_item() {
   mkdir -p "$item/verify/base" "$item/verify/patch"
   git archive "$start" | tar -x -C "$item/verify/base"
   git archive "$commit" | tar -x -C "$item/verify/patch"
-  stage verify "$item/verify" fix.md Bash,Read,Grep,Glob "$start" "$item/spec.md" "$item/repro.md" "$item/run.md"
+  stage verify "$item/verify" stages/verify.md Bash,Read,Grep,Glob "$start" "$item/spec.md" "$item/repro.md" "$item/run.md"
   take "$item/evidence/verify/verify.md" "$item/verify.md"
   escalate "$item/verify.md"
   r=$(verify_outcome "$item/verify.md")

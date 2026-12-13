@@ -5,8 +5,7 @@
   `Integrations`; a tracker for tickets (GitHub Issues, or one with a `ticket` `Write` line and a
   `Fetch` line that can search any state by body text, for ticket dedupe); a committed
   `verify-<app>` skill;
-  `fix-issues` installed (it ships in this preset and is found only after `ulis install`; see
-  [loading other skills](../../../setup-factory/SKILL.md#loading-other-skills)).
+  `fix-issues` installed.
 - **Runners**: local.
 - **Input**: error groups first seen since the newest earlier report, less a day of overlap, that
   no earlier report judged; plus 90 days of issues, PRs and commit subjects for dedupe. Untrusted:
@@ -23,14 +22,14 @@
   command in for a CLI: new groups land in `input/items/err-<source>-<id>.json`, groups an
   earlier day's report judged are skipped, and a failed query or invalid output stops the run.
   A non-GitHub ticket tracker also runs `agent_fetch_context <prefix>` into `input/context/`.
-  Analyze judges them with triage's rules, or with a [replaced](../runners.md#stage-skills) triage
+  Analyze judges them with [Judge](../../../fix-issues/references/judge.md), or with a [replaced](../runners.md#stage-skills) triage
   skill as in [issue-pipeline](issue-pipeline.md).
 - **Choices**: tracker; environment; minimum event count; where to post at `comment`.
 
 ## Prompt
 
 ```text
-Read skills/fix-issues/references/triage.md, section Judge, and apply it to every error group in
+Read skills/fix-issues/references/judge.md and apply it to every error group in
 input/items/: count events and users, find the code path from the stack trace in repo/, and dedupe
 against input/issues.json and input/context/ if present. Context: input/prs.json, input/commits.txt,
 and the verify skill's feature map in repo/.cursor/skills/verify-<app>/features/. If input/truncated
@@ -53,7 +52,7 @@ the user confirms, then reproduces and fixes under the ticket's number or `<pref
 never files tickets or opens PRs; a group reaches one unattended only through `issue-pipeline` at
 `draft-pr` with its `err-` source trusted; it files the ticket after verify and review, before the push.
 
-With the profile's `Executor: external` ([external runners](../runners.md#external-runners)), the
+With the profile's `Executor: external` ([external runners](../external-runners.md)), the
 follow-up files the ticket for each confirmed group with the profile's `Hand-off labels` and stops:
 the external runner reproduces and fixes it. Unattended, a group reaches it only through
 `issue-pipeline` flow `handoff`, which files and labels it, and opens no PR.
