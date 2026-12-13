@@ -540,6 +540,108 @@ print(json.dumps({"type": "result", "subtype": "success", "result": r, "num_turn
         self.assert_disclosed(r, labels, creates, "factory:dependency")
         self.assertIn("Dependency files changed: package.json, yarn.lock", self.body())
 
+    def matching(self, var, paths):
+        with open(RUN_SH) as f:
+            defs = "".join(l for l in f if re.match(r"(tests_re|locks_re|parsed_re|manifests_re)\+?=", l))
+        r = subprocess.run(["bash", "-c", defs + f'for p; do [[ ! $p =~ ${var} ]] || echo "$p"; done', "_", *paths],
+                           capture_output=True, text=True, check=True)
+        return r.stdout.split()
+
+    def test_test_patterns(self):
+        tests = ["Tests/AppTests/FooTests.swift", "src/FooTest.kt", "App.Tests/FooTests.cs", "src/FooSpec.scala",
+                 "AppTests/Info.plist", "Foo.Test/x.cs", "e2e-tests/run.ts", "tests/a.py", "test/a.go", "src/a.test.ts",
+                 "a_spec.rb", "spec/x.rb", "src/__tests__/a.js", "test_x.py", "app/tests.py", "a/test.py", "conftest.py",
+                 "a/conftest.py", "src/foo_tests.rs", "foo.tests.ts", "src/TestFoo.java", "TestFoo.kt", "Test_Foo.cs",
+                 "src/FooIT.java", "test-foo.js", "spec/test_foo.rb", "a/test_foo.rb", "login.cy.ts", "login.e2e.ts",
+                 "src/__test__/a.js", "Specs/A.swift", "pkg/testdata/in.txt", "src/__snapshots__/a.txt", "a/b.snap",
+                 "foo.specs.js"]
+        other = ["src/Contest.java", "src/latest.ts", "attest.go", "src/Latest.kt", "contests/a.py", "src/protest/a.py",
+                 "src/spectacle.ts", "inspect.py", "src/LATEST.md", "greatest/x.c", "src/main.rs", "src/Testament.java",
+                 "Testing.kt", "src/contest.py", "protest-song.js", "src/latest_news.rb", "src/EDIT.java", "KIT.java",
+                 "src/audit.kt", "snap.js", "specs/design.md", "src/testdatabase.py", "a/fastest.py"]
+        self.assertEqual(self.matching("tests_re", tests + other), tests)
+
+    def test_manifest_and_lockfile_patterns(self):
+        parsed = ["package.json", "a/pyproject.toml", "Cargo.toml", "go.mod"]
+        manifests = ["requirements.txt", "requirements-dev.txt", "requirements/base.txt", "requirements/sub/x.txt",
+                     "dev-requirements.txt", "a/test_requirements.txt", "requirements.in", "constraints.txt", "a/Pipfile",
+                     "setup.py", "setup.cfg", "Gemfile", "x.gemspec", "pom.xml", "build.gradle", "app/build.gradle.kts",
+                     "gradle/libs.versions.toml", "build.sbt", "composer.json", "Package.swift", "ios/Podfile",
+                     "src/App/App.csproj", "a/B.fsproj", "C.vbproj", "Directory.Packages.props", "a/packages.config",
+                     "mix.exs", "pubspec.yaml", "deno.json", "go.work"]
+        locks = ["yarn.lock", "Pipfile.lock", "Gemfile.lock", "composer.lock", "Package.resolved", "a/mix.lock",
+                 "packages.lock.json", "gradle.lockfile", "deno.lock"]
+        other = ["docs/requirements.md", "notes.txt", "build.gradle.bak", "xpom.xml", "src/setup.pyc", "csproj",
+                 "libs.versions.toml", "Podfile.bak", "src/constraints.py", "go.workspace"]
+        paths = parsed + manifests + locks + other
+        self.assertEqual(self.matching("manifests_re", paths), parsed + manifests)
+        self.assertEqual(self.matching("parsed_re", paths), parsed)
+        self.assertEqual(self.matching("locks_re", paths), locks)
+
+    def test_camel_case_test_file_needs_a_test_change_reason(self):
+        self.commit_file("Tests/AppTests/FooTests.swift", "a\n")
+        r, _, _ = self.edit_run("echo b > Tests/AppTests/FooTests.swift")
+        self.assert_blocked(r, "no test-change reason for Tests/AppTests/FooTests.swift")
+
+    def test_unparsed_manifest_and_new_lockfile_are_disclosed(self):
+        r, labels, creates = self.edit_run("echo 'gem \"x\"' > Gemfile; mkdir requirements; echo x > requirements/dev.txt; "
+                                           "seq 20000 > Gemfile.lock")
+        self.assert_disclosed(r, labels, creates, "factory:dependency")
+        self.assertIn("Dependency files changed: Gemfile, requirements/dev.txt, Gemfile.lock", self.body())
+
+    def test_dep_files_admits_no_unparsed_manifest_outside_allow(self):
+        r, _, _ = self.edit_run("echo 'gem \"x\"' > Gemfile", allow='src/*" "tests/*', dep_files="1")
+        self.assert_blocked(r, "Gemfile outside the allowlist\n")
+
+    EXTRA = "test_paths=() manifest_paths=()"
+
+    def extra_run(self, do, test_paths="", manifest_paths="", level="pr"):
+        r = self.run_entry(level, scen="do", extra={"DO": "echo 2 > src/w; " + do},
+                           subs=[(self.EXTRA, f"test_paths=({test_paths}) manifest_paths=({manifest_paths}) ")])
+        labels = [c.split("--add-label ")[1] for c in self.gh_writes() if c.startswith("gh pr edit")]
+        return r, labels
+
+    def test_profile_globs_add_test_and_manifest_paths(self):
+        self.commit_file("checks/x.sh", "a\n")
+        do = "echo b > checks/x.sh; mkdir deps; echo x > deps/a.lst"
+        r, _ = self.extra_run(do, '"checks/*"', '"deps/*.lst"')
+        self.assert_blocked(r, "no test-change reason for checks/x.sh")
+        r, labels = self.extra_run(do, manifest_paths='"deps/*.lst"')
+        self.assertEqual((r.returncode, labels), (0, ["factory:dependency"]), r.stderr)
+        self.assertIn("Dependency files changed: deps/a.lst", self.body())
+
+    def test_double_star_profile_glob_matches_at_any_depth(self):
+        self.commit_file("checks/x.sh", "a\n")
+        self.commit_file("a.check.ts", "a\n")
+        self.commit_file("src/deep/b.check.ts", "a\n")
+        for path, glob in (("checks/x.sh", "checks/**/*.sh"), ("a.check.ts", "**/*.check.ts"),
+                           ("src/deep/b.check.ts", "**/*.check.ts"), ("checks/x.sh", "**/checks/*")):
+            with self.subTest(path=path, glob=glob):
+                r, _ = self.extra_run(f"echo b > {path}", f'"{glob}"')
+                self.assert_blocked(r, f"no test-change reason for {path}")
+
+    def test_without_profile_globs_only_the_built_in_patterns_apply(self):
+        self.commit_file("checks/x.sh", "a\n")
+        r, labels = self.extra_run("echo b > checks/x.sh; mkdir deps; echo x > deps/a.lst")
+        self.assertEqual((r.returncode, labels), (0, []), r.stderr)
+
+    def test_profile_globs_leave_the_built_in_patterns_in_force(self):
+        self.second_test()
+        r, _ = self.extra_run("echo : > tests/b_test.sh", test_paths='"checks/*"')
+        self.assert_blocked(r, "no test-change reason for tests/b_test.sh")
+        r, _ = self.extra_run("echo '{\"dependencies\": {\"left-pad\": \"1\"}}' > package.json", manifest_paths='"deps/*"')
+        self.assert_blocked(r, "new package without a dependency line: left-pad")
+
+    def test_bad_profile_glob_blocks_before_any_model_call(self):
+        bad = {"": "empty", "<glob>": "empty", "!tests/*": "empty", "!(tests/*)": "empty", "[!t]*": "empty", "[^x]*": "empty",
+               "*": "a catch-all", "**/*": "a catch-all", "*.*": "a catch-all", "*[a-z]*": "a catch-all", "?(x)*": "a catch-all",
+               "*[[:alnum:]]*": "a catch-all", "**": "a catch-all", "?": "a catch-all", "*/*": "a catch-all", "*s*": "a catch-all"}
+        for g, why in bad.items():
+            for kind, level in (("test_paths", "report"), ("manifest_paths", "pr")):
+                with self.subTest(g=g, kind=kind):
+                    r, _ = self.extra_run("true", level=level, **{kind: f"'{g}'"})
+                    self.assert_blocked(r, f"extra test or manifest glob '{g}' is {why}")
+                    self.assertEqual(self.calls(), [])
 
     def commit_file(self, path, text):
         self.write(path, text)

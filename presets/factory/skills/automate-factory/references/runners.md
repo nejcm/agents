@@ -361,6 +361,16 @@ the run script:
   `dep_files=1` only for entries that fix source code (`failed-ci-triage`, `pr-babysitting`,
   `issue-pipeline`), so their edits may add a disclosed dependency through manifests and lockfiles
   outside `allow` ([safety.md](safety.md#steps)); every other entry keeps `0`.
+- `test_paths`, `manifest_paths`: the globs of the profile's `Test paths` and `Manifests` lines
+  (`Repo` section), one quoted array element each; `()` when the line is `none` or missing. They
+  add to the built-in test and manifest patterns ([safety.md](safety.md#steps)) and cannot remove
+  one; glob rules as for [`risk_paths`](#change-triggers), except that `**/` is read as `*`, so
+  `**/*.check.ts` also matches at the root. Before any model call, in every entry, the run fails
+  on a glob that is empty, unfilled, holds `!` or `[^` (a negation), or matches one of four fixed
+  probe paths no test or manifest glob should (`a`, `zz9/qq8.xx7`, `Q/w.e`,
+  `sphinx/of/black-quartz_judge.my.vow`): that catches `*`, `**/*`, `*.*`, `*[a-z]*`, `?(x)*` and
+  any one-letter `*s*`. A broad glob that misses all four (`*.ts`) is not caught; it only adds
+  disclosure.
 - `check_cmd`: the profile's `Check recipe` (typecheck, lint, format check), empty when that line is
   missing, `none` or `unavailable`: gates run it once on the final commit, after the tests pass, in the same
   worktree and timeout. Check-only: a check that changes a tracked file's content (compared before and after,

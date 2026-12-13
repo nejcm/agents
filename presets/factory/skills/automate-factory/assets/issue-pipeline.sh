@@ -126,7 +126,7 @@ spec_item() {
 red_green() {
   local p added=(${added_to[@]+"${added_to[@]}"}) rc=0
   while IFS= read -r p; do
-    [[ $p =~ $tests_re ]] || continue
+    is_test "$p" || continue
     added+=("$p")
   done < <(git diff --name-only --no-renames --diff-filter=A "$start" "$commit")
   if [ ${#added[@]} = 0 ]; then red="No test added; Root cause and fix says why."; return; fi
@@ -610,7 +610,7 @@ revert_pr() {
   { printf 'Reverts the factory merge %s of %s: CI failed for it on %s. Needs a human; the factory never merges a revert.\n' \
       "$3" "$2" "$ref"
     git diff --name-only --no-renames --diff-filter=MD "$start" "$commit" | while IFS= read -r p; do
-      [[ ! $p =~ $tests_re ]] || echo "test-change: $p: reverts the merged fix"
+      ! is_test "$p" || echo "test-change: $p: reverts the merged fix"
     done
     echo "scope: minimal"; } > "$d/summary.md"
   publish > "$d/pr-url"

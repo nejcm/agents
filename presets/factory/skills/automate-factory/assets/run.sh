@@ -833,6 +833,8 @@ red_base=skip
 # Patterns stay literal; expanded against the checkout they would miss new files.
 set -f
 allow=("<path glob>")
+# The profile's Test paths and Manifests globs: added to tests_re and manifests_re, never replacing them.
+test_paths=() manifest_paths=()
 deny=(.github/* .gitlab-ci.yml .circleci/* .buildkite/* Jenkinsfile .factory/* .husky/* .githooks/*
   .pre-commit-config.yaml .gitattributes CODEOWNERS */CODEOWNERS .cursor/skills/verify-*
   *.claude/settings* *.claude/hooks/* .cursor/*.json .cursor/hooks/* .codex/* .gemini/* .mcp.json
@@ -842,16 +844,46 @@ instructions=(AGENTS.md */AGENTS.md CLAUDE.md */CLAUDE.md SKILL.md */SKILL.md .c
   .cursor/rules/* */.cursor/rules/* .cursor/skills/* .factory/*)
 set +f
 deny+=(${consumed[@]+"${consumed[@]}"})
-tests_re='(^|/)(tests?|__tests__|spec)/|[._-](test|spec)\.[A-Za-z]+$|(^|/)test_[^/]*\.py$'
+# Test, Tests, Spec and IT stems need the capital, so Contest.java, latest.ts and Testament.java are not tests.
+tests_re='(^|/)([^/]*(Tests?|[._-]tests?)|tests?|__tests?__|spec|Specs?|testdata|__snapshots__)/'
+tests_re+='|([._-](tests?|specs?|e2e)|\.cy|Tests?|Spec)\.[A-Za-z]+$|\.snap$|[[:lower:][:digit:]]IT\.(java|kt|groovy|scala)$'
+tests_re+='|(^|/)(tests?\.[A-Za-z]+|conftest\.py|test[_-][^/]*\.[A-Za-z]+|Test[[:upper:][:digit:]_][^/]*\.[A-Za-z]+)$'
 # Generated lockfiles skip the ceiling (bun.lockb the binary check) and are disclosed instead.
-locks_re='(^|/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|uv\.lock|poetry\.lock|pdm\.lock|Pipfile\.lock|Cargo\.lock|go\.sum)$'
+locks_re='(^|/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|uv\.lock|poetry\.lock|pdm\.lock|Pipfile\.lock|Cargo\.lock|go\.sum'
+locks_re+='|Gemfile\.lock|composer\.lock|Package\.resolved|mix\.lock|packages\.lock\.json|gradle\.lockfile|deno\.lock)$'
 generated_re='\.min\.(js|css)$|\.(js|css)\.map$|_pb2(_grpc)?\.pyi?$|\.pb\.go$'
-manifests_re='(^|/)(package\.json|pyproject\.toml|Cargo\.toml|go\.mod)$'
+# parsed_re: manifests deps_py compares key by key, the only ones dep_files=1 admits outside allow.
+parsed_re='(^|/)(package\.json|pyproject\.toml|Cargo\.toml|go\.mod)$'
+manifests_re="$parsed_re"'|(^|/)([^/]*requirements[^/]*\.(txt|in)|requirements/.*\.(txt|in)|constraints\.txt|Pipfile|setup\.(py|cfg)'
+manifests_re+='|Gemfile|[^/]*\.gemspec|pom\.xml|build\.gradle(\.kts)?|gradle/libs\.versions\.toml|build\.sbt|composer\.json'
+manifests_re+='|Package\.swift|Podfile|[^/]*\.(cs|fs|vb)proj|Directory\.Packages\.props|packages\.config|mix\.exs|pubspec\.yaml'
+manifests_re+='|deno\.jsonc?|go\.work)$'
+# $1 a path, then profile globs. * already crosses /, so **/ becomes * and still matches at the root.
+matches() {
+  local p=$1 g
+  shift
+  for g; do [[ $p != ${g//\*\*\//*} ]] || return 0; done
+  return 1
+}
+is_test() { [[ $1 =~ $tests_re ]] || matches "$1" ${test_paths[@]+"${test_paths[@]}"}; }
+is_manifest() { [[ $1 =~ $manifests_re ]] || matches "$1" ${manifest_paths[@]+"${manifest_paths[@]}"}; }
+# A profile glob that matches a probe, a path no test or manifest glob should, is a catch-all.
+extra_paths_ok() {
+  local g p
+  for g in ${test_paths[@]+"${test_paths[@]}"} ${manifest_paths[@]+"${manifest_paths[@]}"}; do
+    [[ -n $g && $g != *[\<!]* && $g != *"[^"* ]] || block "extra test or manifest glob '$g' is empty, unfilled or a negation"
+    for p in a zz9/qq8.xx7 Q/w.e sphinx/of/black-quartz_judge.my.vow; do
+      ! matches "$p" "$g" || block "extra test or manifest glob '$g' is a catch-all: it matches $p"
+    done
+  done
+}
 pr="" start="" commit="" gated="" changed=() added_to=() instr=() scope="" why="" weighted="" refactors=()
 scope_rule='scope: minimal, or scope: refactor <why a smaller fix is worse> when restructuring first makes the fix better; then commit each refactor step yourself with git commit, existing tests unchanged and passing at each, and leave the behaviour change uncommitted.'
 deps_py=$(cat <<'PY'
 import json, re, subprocess, sys
 start, commit, summary, locks_re, *guarded = sys.argv[1:]
+manifests = guarded[guarded.index("") + 1:]
+guarded = guarded[:guarded.index("")]
 def show(rev, p):
     r = subprocess.run(["git", "show", f"{rev}:{p}"], capture_output=True, text=True)
     return r.stdout if r.returncode == 0 else ""
@@ -925,7 +957,7 @@ for f in filter(None, files):
         moved = moved or dn != do
     elif re.search(locks_re, f):
         locks.append(f)
-    elif base in ("requirements.txt", "Pipfile"):
+    elif f in manifests:
         unparsed.append(f)
 said = [m for m in (re.match(r"dependency: (\S+) +(\S.*)", l) for l in open(summary, errors="replace")) if m]
 missing = [n for n, f in new if norm(n) not in {norm(m[1]) for m in said}]
@@ -1126,7 +1158,7 @@ scope_gate() {
   [ "$scope" = minimal ] || refactors=("${cs[@]:0:${#cs[@]}-1}")
   for c in ${refactors[@]+"${refactors[@]}"}; do
     while IFS= read -r p; do
-      [[ ! $p =~ $tests_re ]] || block "refactor commit ${c:0:12} changes existing test $p"
+      ! is_test "$p" || block "refactor commit ${c:0:12} changes existing test $p"
     done < <(git diff --name-only --no-renames --diff-filter=a "$start" "$c")
   done
 }
@@ -1145,7 +1177,7 @@ refactor_tests() {
 # $1 a pushed commit: path, mode, binary and size rules on its diff from the start.
 diff_gate() {
   local st p g ok a d m quarters=0
-  tests=() changed=() grown=() deleted=() guarded=()
+  tests=() changed=() grown=() deleted=() guarded=() manifests=()
   while IFS=$'\t' read -r st p; do
     # Git quotes exactly these paths; a quoted name would match no glob and no tree entry below.
     [[ $p != \"* ]] || block "path $p has a control character, quote or backslash"
@@ -1153,7 +1185,7 @@ diff_gate() {
     ok=0
     for g in "${allow[@]}"; do [[ $p != $g ]] || ok=1; done
     if [ "$ok" = 0 ]; then
-      [ "$dep_files" = 1 ] && [[ $p =~ $locks_re || $p =~ $manifests_re ]] || block "$p outside the allowlist"
+      [ "$dep_files" = 1 ] && [[ $p =~ $locks_re || $p =~ $parsed_re ]] || block "$p outside the allowlist"
       [[ $p =~ $locks_re ]] || guarded+=("$p")
     fi
     m=$(git ls-tree "$start" -- "$p" | cut -c1-6; git ls-tree "$1" -- "$p" | cut -c1-6)
@@ -1163,7 +1195,8 @@ diff_gate() {
     else
       [ -z "$(grep -vxE '100(644|755)' <<< "$m")" ] || block "$p is a symlink or submodule"
     fi
-    [[ $p =~ $tests_re ]] || continue
+    ! is_manifest "$p" || manifests+=("$p")
+    is_test "$p" || continue
     tests+=("$p")
     if [ "$st" = M ] && [ "$(git diff --numstat --no-renames "$start" "$1" -- ":(literal)$p" | cut -f2)" = 0 ]; then grown+=("$p")
     elif [ "$st" != A ]; then changed+=("$p"); fi
@@ -1179,7 +1212,7 @@ diff_gate() {
 }
 
 gates() {
-  local r m rc c before tests=() grown=() deleted=() guarded=() seen=$'\n'
+  local r m rc c before tests=() grown=() deleted=() guarded=() manifests=() seen=$'\n'
   changed=() added_to=() refactors=()
   ! git diff --quiet "$start" "$commit" || block "empty diff"
   # Pushing $commit publishes every intermediate tree too.
@@ -1187,7 +1220,7 @@ gates() {
     [ "$c" != "$commit" ] || continue
     diff_gate "$c"
     git diff "$start" "$c" | no_creds || block "credential-shaped text at commit ${c:0:12}"
-    python3 -I -c "$deps_py" "$start" "$c" "$view/summary.md" "$locks_re" ${guarded[@]+"${guarded[@]}"} \
+    python3 -I -c "$deps_py" "$start" "$c" "$view/summary.md" "$locks_re" ${guarded[@]+"${guarded[@]}"} "" ${manifests[@]+"${manifests[@]}"} \
       > /dev/null 2> "$view/deps.err" || block "$(tail -n 1 "$view/deps.err") at commit ${c:0:12}"
   done
   diff_gate "$commit"
@@ -1215,7 +1248,7 @@ gates() {
   for p in ${grown[@]+"${grown[@]}"}; do
     if [[ $seen == *$'\n'"$p"$'\n'* ]]; then changed+=("$p"); else added_to+=("$p"); fi
   done
-  python3 -I -c "$deps_py" "$start" "$commit" "$view/summary.md" "$locks_re" ${guarded[@]+"${guarded[@]}"} \
+  python3 -I -c "$deps_py" "$start" "$commit" "$view/summary.md" "$locks_re" ${guarded[@]+"${guarded[@]}"} "" ${manifests[@]+"${manifests[@]}"} \
     > "$view/deps.md" 2> "$view/deps.err" ||
     block "$(tail -n 1 "$view/deps.err")"
   scope_gate
@@ -1308,6 +1341,7 @@ publish() {
   run_outcome=published
 }
 
+extra_paths_ok
 confirm analyze "$(pick analyze)" read
 [[ ! $level =~ ^(draft-pr|pr)$ ]] || declare -F pipeline > /dev/null || confirm edit "$(pick edit)" write
 if [ "${FACTORY_CHECK_MODELS:-0}" = 1 ]; then check_models || exit 1; exit 0; fi

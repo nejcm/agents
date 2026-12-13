@@ -22,6 +22,10 @@ Updated: <YYYY-MM-DD> (explore) at <short SHA>
 - Package manager: <name> (<lockfile>)
 - Scripts: dev `<cmd>`, build `<cmd>`, test `<cmd>`, lint `<cmd>`, typecheck `<cmd>` (<file>), each
   runnable from the repo root; app or package <name at path / the repo root>
+- Test paths: <glob> ... (<runner config or directory>) / none (beyond the run gates' built-in
+  patterns; a glob matches the whole path from the repo root, `*` crosses `/`, `**/` reads as
+  `*`; no `!`, `[^` or catch-all)
+- Manifests: <glob> ... (<file>) / none (beyond the built-in ones; globs as for Test paths)
 - Services: <db, queue, cache> (<source>)
 - CI: <workflow files>; jobs <names>; triggers <events>
 - CI cache risk: <release workflow> restores `<key>` that <workflow> (<trigger>) can save / none

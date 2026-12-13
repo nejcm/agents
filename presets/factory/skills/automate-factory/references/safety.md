@@ -173,6 +173,29 @@ user-owned executable flow is not offered: sourced Bash can redefine `gates` or 
   The test command, check command, allowlist and ceiling are fixed at setup; `allow` must exclude the files that define the two commands
   (manifests, test, lint and type config); with `dep_files=1` a manifest outside `allow` may change only its
   dependency keys.
+  A test file is one whose path matches a built-in pattern:
+  - a directory `test/`, `tests/`, `__test__/`, `__tests__/`, `spec/`, `Spec/`, `Specs/`,
+    `testdata/` or `__snapshots__/`, or one ending in `Test`, `Tests`, `.test`, `-tests` and the
+    like (`App.Tests/`, `AppTests/`, `e2e-tests/`);
+  - a name ending before its extension in `.test`, `_tests`, `-spec`, `.specs`, `.e2e` and the
+    like, in `.cy`, or in a capitalised `Test`, `Tests` or `Spec` (`FooTests.swift`, `FooTest.kt`,
+    `FooSpec.scala`; not `Contest.java` or `latest.ts`); `FooIT` in a JVM language; `*.snap`;
+  - a name that is `test.*`, `tests.*` or `conftest.py`, or starts with `test_`, `test-`, or `Test`
+    before a capital, digit or `_` (`TestFoo.java`; not `Testament.java`).
+
+  The profile's `Test paths` globs (`test_paths`) add repo-specific ones and can remove none.
+  Known limits, each needing no `test-change` line, getting no old-tests evidence and not held
+  back in a refactor commit:
+  - tests inside a source file (Rust `#[cfg(test)]` modules, Python doctests): the match is by
+    path, so no pattern or profile glob can see them;
+  - paths left to the profile because the names are also used for non-test code: `specs/`, `e2e/`,
+    `cypress/`, `integration/`, `features/` and `*.feature`, `fixtures/`, `__fixtures__/`,
+    `__mocks__/`, `benches/`, `*.bats`, `*TestCase.*`, and names with no separator or capital
+    before `test` (`footest.c`).
+
+  A capitalised stem also catches non-test code named that way (`ABTest.ts`, `PodSpec.java`,
+  `TestRunner.java`), as `test-utils.ts` and `scripts/test.sh` are: each then needs a `test-change`
+  line when changed.
 - **Changed tests**: when the edit changed, deleted or renamed existing test files, gates run the
   start versions of those files against the new code (same test command and timeout, in a second
   worktree) and record whether they fail (change needed), still pass (edit not needed, review
@@ -240,18 +263,28 @@ user-owned executable flow is not offered: sourced Bash can redefine `gates` or 
   `linked.tsv`, `tickets.tsv`, `merges.tsv` and `fates.tsv` under `fix-issues/` must be regular
   files or absent, checked before any stage or write and again before each item
   ([state](catalog/issue-pipeline.md#state-draft-pr)).
-- **Dependencies**: disclosed, never blocked. Gates compare dependency keys of every changed
+- **Dependencies**: disclosed, never blocked inside `allow`. Gates compare dependency keys of every changed
   `package.json`, `pyproject.toml`, `Cargo.toml` and `go.mod` between the start and the commit
   (all package managers using that manifest). A new package without a `dependency: <name>` line
   fails the gate; with one, a section (the lines, the new packages) tops the body, the PR is a
   draft as for changed tests and gets the `factory:dependency` label. Only entries set up with
   `dep_files=1` (those that fix source code) may change manifests and generated lockfiles outside
   `allow`: such a manifest passes only if it parses and nothing but its dependency keys changed
-  (tables left empty by removing them are ignored). Generated lockfiles skip the ceiling, and
+  (tables left empty by removing them are ignored). Generated lockfiles (npm, pnpm, Yarn, Bun, uv, Poetry, PDM, Pipenv, Cargo, Go, Bundler,
+  Composer, SwiftPM, Mix, NuGet `packages.lock.json`, Gradle `gradle.lockfile`, Deno) skip the ceiling, and
   `bun.lockb` the binary check; an exempt file must stay a regular, non-executable file. A changed
-  lockfile or `requirements.txt`, or an allowed manifest it cannot parse, is listed as
+  lockfile, or an allowed manifest it cannot parse, is listed as
   "dependency files changed" with the same draft and label; a lockfile change without a manifest
-  dependency change gets its own line.
+  dependency change gets its own line. Manifests with no key comparison are always in that list
+  when changed, whatever the change (no `dependency` line can be checked against them, so a human
+  reads the diff): `*requirements*.txt` and `.in`, anything of those under `requirements/`,
+  `constraints.txt`, `Pipfile`, `setup.py`, `setup.cfg`, `Gemfile`, `*.gemspec`, `pom.xml`,
+  `build.gradle`, `build.gradle.kts`, `gradle/libs.versions.toml`, `build.sbt`, `composer.json`,
+  `Package.swift`, `Podfile`, `*.csproj`, `*.fsproj`, `*.vbproj`, `Directory.Packages.props`,
+  `packages.config`, `mix.exs`, `pubspec.yaml`, `deno.json`, `deno.jsonc`, `go.work`, and the profile's `Manifests` globs (`manifest_paths`), which add and can remove
+  none. Outside `allow` they are blocked even with `dep_files=1`, since nothing can show that only
+  dependencies changed. The lockfile list is fixed: a lockfile skips the ceiling, so the profile
+  cannot extend it.
 - **Loop caps**: at most one PR per automation per run. Its branch is `factory/<entry>` (for
   `pr-babysitting`, the opted-in PR's branch); while that branch has an open same-repo PR, the
   run starts from the PR's head, pushes on top, never forced, and comments instead of opening

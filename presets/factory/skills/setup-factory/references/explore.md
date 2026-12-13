@@ -15,6 +15,18 @@ interview instead of asking now.
   several manifests (monorepo), name the app or package behind the primary surface and record
   its commands so they run from the repo root (`npm --prefix`, `pnpm --filter`, `make -C`, or
   `(cd <dir> && <cmd>)`).
+- **Test paths and manifests**: where tests live (the test runner's config: `testMatch`,
+  `testpaths`, `include`, test targets and the like; then `git ls-files`) and every file that
+  declares dependencies. Record, as globs, only what the run gates' built-in patterns miss
+  (`automate-factory`'s [safety.md](../../automate-factory/references/safety.md#steps), Gates and
+  Dependencies: a `checks/` test directory, `gradle/libs.versions.toml`,
+  `Directory.Packages.props`), each with its source; `none` when they cover the repo. Globs as
+  for Risk paths below (the whole path from the repo root, `*` crossing `/`; `**/` is read as
+  `*`, so `**/*.check.ts` and `*.check.ts` are the same), each naming a directory, file name or
+  extension. The lines add to the built-ins and cannot remove one: a glob with `!` or `[^`, or
+  one broad enough to match unrelated paths (`*`, `**/*`, `*.*`, `*[a-z]*`), fails every run.
+  Lockfiles are not listed: the built-in list is fixed. Tests inside source files (Rust `#[cfg(test)]`) have no path to record; say so in
+  `Open gaps`.
 - **Services**: databases, queues, caches and other processes the app needs (compose files,
   env examples, connection-string env var names, ORM config).
 - **CI**: workflow files, the jobs and named steps they run, triggers, required checks if visible
