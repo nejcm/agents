@@ -87,7 +87,7 @@ Each directory has its own `README.md` with format details.
 - `web-growth-audit` — SEO, quality audit, optimization
 - `ui` — landing pages, frontend design and taste, animations, view transitions
 - `writing` — technical writing
-- `interesting` — empty
+- `interesting` — teardown
 - `factory` — prepare a repo for unattended agent work (see [Factory preset](#factory-preset))
 
 ULIS resolves preset names only from `~/.ulis/presets/` and its bundled presets; a bundled preset
