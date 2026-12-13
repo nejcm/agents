@@ -16,7 +16,8 @@ Vitals, production latency, saturation, and cost.
 ## Workflow
 
 1. Define the workload and success metric, and write the claim you expect to
-   ship ("export is 30% faster at p50 on the 60k-row dataset"). Record hardware,
+   ship ("export is 30% faster at p50 on the 60k-row dataset"); for latency, track p50, p95
+   and p99, since a median can hide a tail regression. Record hardware,
    runtime, dependency versions, data volume, concurrency, warm-up, and config.
 2. Read the harness for what it times, counts, and ignores. Check machine load
    (`uptime` against `nproc`). Establish a baseline with at least 5 runs per
@@ -52,6 +53,14 @@ changes.
   evaluation, dead-code elimination, cache hits, or setup leaking in or out.
   Count errors and non-success results; rejections are fast, timeouts slow.
 
+## Changes
+
+- Cache only with explicit keys, freshness, invalidation, capacity, and behaviour on failure.
+- Parallelize only independent, bounded work.
+- Tune pools, GC, worker counts, and concurrency only after measuring saturation and tail latency.
+- Every optimization can move cost elsewhere: report its effect on memory, tail latency,
+  throughput, complexity, readability, and operational risk.
+
 ## References
 
 Read `references/profiling.md` before running a CPU or memory profiler, reading a profile or heap
@@ -61,6 +70,7 @@ Use tools already in the project. Check current docs before introducing new ones
 
 ## Rules
 
+- Measure before optimizing; do not guess from code shape.
 - Do not trade readability or operational safety for negligible gains.
 - Keep production changes incremental, observable, and reversible.
 - Treat thresholds as workload-specific budgets, not universal pass/fail numbers.

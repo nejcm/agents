@@ -6,7 +6,8 @@ production-like workloads; reproduce invasive profiling in a safe environment.
 ## CPU and Flamegraphs
 
 Runtime, GC, kernel, and library frames may reflect app allocation or I/O
-patterns; analyze before discarding them. Correlate with wall time, CPU
+patterns; analyze before discarding them. Deep stacks do not prove excessive abstraction;
+thin frames do not justify inlining. Correlate with wall time, CPU
 utilization, off-CPU time, request traces, and workload phase. A CPU profile cannot explain time spent waiting.
 
 Query large artifacts (`.cpuprofile`, heap snapshot) by loading them into sqlite,
