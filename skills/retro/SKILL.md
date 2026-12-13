@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Conduct a retrospective on a coding session
+description: Run a retrospective on one or more coding sessions or projects
 category: workflow
 disable-model-invocation: true
 ---
@@ -29,7 +29,7 @@ Assume every future agent sees only the files it opened, copies the nearest exam
 3. Review findings or failed checks the agent had to fix.
 4. Expensive detours: long searches for one fact, token-heavy tool calls, information the agent could not reach.
 
-If the session was short or smooth and has none of these, reply "Nothing worth changing" and stop. Do not fill categories.
+If the session was short or smooth and has none of these, reply "Nothing worth changing" and stop. Report only struggles you found.
 
 ## 3. Pick the highest fix level that works
 

@@ -76,7 +76,7 @@ class FailedCiTest(unittest.TestCase):
             script = f.read()
         self.assertIn(SETTINGS, script)
         script = script.replace(SETTINGS, watch).replace("fetch() { :; }", fetch)
-        for k, v in {"<base>": "main", "<owner/repo>": "o/r", "<turns>": "5", "<minutes>": "1", "<level>": "report",
+        for k, v in {"<base>": "main", "<owner/repo>": "o/r", "<gh path>": f"{self.tmp.name}/bin/gh", "<turns>": "5", "<minutes>": "1", "<level>": "report",
                      "<weekly usd>": "", "<remote url>": self.remote if remote is None else remote}.items():
             script = script.replace(k, v)
         path = f"{self.repo}/.factory/automations/failed-ci-triage.sh"

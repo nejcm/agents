@@ -1,6 +1,6 @@
 ---
 name: adversarial-review
-description: Use when the user asks to pressure-test, stress-test, red-team, or poke holes in a plan, architecture, or decision, or asks what could go wrong, what they are missing, or for a pre-mortem or skeptical second opinion.
+description: Use when the user asks to red-team or poke holes in a plan, architecture, or decision, or asks what could go wrong, what they are missing, or for a pre-mortem. Produces a one-pass written audit, not an interactive grilling.
 ---
 
 # Adversarial Review
@@ -81,9 +81,5 @@ Produce a structured audit with these sections:
   plan.
 - Say when a concern is speculative versus near-certain; never present an unknown
   as fact. Do not hedge every finding.
-- Say "verified" only for evidence you inspected directly. If a check cannot be
-  run, say it remains unverified and name the next direct check. Trust artifacts,
-  not author or agent summaries.
 - Prefer actionable tests and decision gates over generic advice.
-- Be ruthless but objective. If part of the plan is sound, say so briefly; a
-  skeptic who cries wolf is not credible.
+- Say in one line which parts are sound; do not inflate findings to look thorough.

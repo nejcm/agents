@@ -25,7 +25,8 @@ the items the user selected. Skip the phase when there are no gaps.
    `label <name>` (only open issues carrying that maintainer-applied label; `gh` only, since
    agent-fetched labels are model output over issue text), both for `gh` (`trusted, label <name>`:
    every issue is trusted, and open issues carrying the label are fetched even when older than the
-   lookback), or `none` (default). For an error
+   lookback), or `none` (default: no item from that source is eligible for a fix; say so and offer
+   `label <name>` with a maintainer-applied label). For an error
    tracker marked `trusted`, warn once that its events carry strings any app user can set.
    For each one runs should write back to (other than GitHub), its writes: which of `ticket`,
    `comment`, `status`, `post`; for each, a CLI or API command (preferred) or one MCP write tool
@@ -68,7 +69,7 @@ the items the user selected. Skip the phase when there are no gaps.
    the labels that hand it an issue, the head-branch prefix of its PRs, and the URL of its
    [run log](../../agent-analytics/references/run-log.md) with the name of the env var holding
    its token, never the value. What changes is in automate-factory's
-   [external runners](../../automate-factory/references/runners.md#external-runners).
+   [external runners](../../automate-factory/references/external-runners.md).
 10. **Contradictions**: each conflict from phase 1, with both sources named.
 
 ## Output

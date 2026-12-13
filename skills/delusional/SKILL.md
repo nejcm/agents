@@ -1,6 +1,6 @@
 ---
 name: delusional
-description: Attempt a moonshot improvement on the codebase — 100x faster, half the code deleted, every past bug as a property test, implicit invariants proven or broken. Manual only; invoke with a target or let it pick one.
+description: Attempt a moonshot improvement on the codebase — 100x faster, half the code deleted, every past bug as a property test, implicit invariants proven or broken. Invoke with a target or let it pick one.
 argument-hint: "[speed|delete|bugs|invariants|deps|types|build|<free-form goal>] [path]"
 disable-model-invocation: true
 ---
@@ -36,6 +36,7 @@ Evidence standards:
 
 ## Guardrails
 
+- Hit the target with tests, assertions, and features intact.
 - Don't game the metric: no deleting or skipping tests, weakening assertions, caching invalid results, dropping features, or moving code into a dependency.
 - Keep public API and observable behavior unless the user approves a break.
 - Ask before a rewrite of more than one module, adding a dependency or tool, or changing a data format on disk or over the wire.

@@ -99,7 +99,7 @@ class PrBabysittingTest(unittest.TestCase):
             "skills=() consumed=()", "skills=(skills/babysit-pr) consumed=()")
         if level == "comment":
             script = script.replace("post_check() { :; }\n\npost() { :; }", posting)
-        for k, v in {"<base>": "main", "<owner/repo>": "o/r", "<turns>": "5", "<minutes>": "1", "<level>": level,
+        for k, v in {"<base>": "main", "<owner/repo>": "o/r", "<gh path>": f"{self.tmp.name}/bin/gh", "<turns>": "5", "<minutes>": "1", "<level>": level,
                      "<weekly usd>": "", "<remote url>": self.remote}.items():
             script = script.replace(k, v)
         path = f"{self.repo}/.factory/automations/pr-babysitting.sh"

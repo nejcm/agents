@@ -108,19 +108,40 @@ class CheckItems(unittest.TestCase):
                   extra=["--skip-judged", reports, "2026-11-24.md"])
         self.assertEqual(sorted(os.listdir(out)), ["lin-7.json", "lin-C0123-1712345678.123456.json"])
 
-    def test_project_keeps_only_valid_lines(self):
+    def project(self, lines, fetched):
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "items"))
+        for i in fetched:
+            open(os.path.join(d, "items", i + ".json"), "w").close()
+        with open(os.path.join(d, "report.md"), "w") as f:
+            f.write("\n".join(lines))
+        buf, code = io.StringIO(), None
+        with contextlib.redirect_stdout(buf):
+            try:
+                ci.main(["--project", os.path.join(d, "report.md"), os.path.join(d, "items")])
+            except SystemExit as e:
+                code = e.code
+        return buf.getvalue(), code
+
+    def test_project_keeps_only_valid_lines_of_fetched_items(self):
         lines = [
             "fix-issues: id=err-sentry-C0123-1712345678.123456 verdict=duplicate feature=none ref=lin-ENG-3",
             "fix-issues: id=7 verdict=fixed feature=x ref=abc1234",
-            "fix-issues: id=7 verdict=fixed feature=x ref=$(x)",
             "  fix-issues: id=7 verdict=fixed feature=x ref=none",
+            "fix-issues: id=8 verdict=fixed feature=x ref=abc1234",
         ]
-        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
-            f.write("\n".join(lines) + "\n")
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            ci.main(["--project", f.name])
-        self.assertEqual(buf.getvalue().splitlines(), lines[:2])
+        self.assertEqual(self.project(lines, ["err-sentry-C0123-1712345678.123456", "7"]),
+                         ("\n".join(lines[:2]) + "\n", None))
+
+    def test_project_names_items_without_exactly_one_valid_verdict(self):
+        lines = ["fix-issues: id=1 verdict=new-bug feature=x ref=none",
+                 "fix-issues: id=2 verdict=fixed feature=x ref=$(x)",
+                 "fix-issues: id=3 verdict=new-bug feature=x ref=none",
+                 "fix-issues: id=3 verdict=new-bug feature=y ref=none",
+                 "fx: id=4 verdict=new-bug feature=x ref=none"]
+        self.assertEqual(self.project(lines, ["1", "2", "3", "4"]), (lines[0] + "\n", (
+            "triage verdicts: 2 malformed verdict line; 3 duplicate verdict lines; 4 no verdict line")))
+        self.assertEqual(self.project([], []), ("", None))
 
     def test_invalid_fails_and_writes_nothing(self):
         cases = [
@@ -390,7 +411,6 @@ class Select(unittest.TestCase):
             ("err-s-H", "new-bug", "h", "none"),
             ("err-s-I", "duplicate", "i", "lin-F"),
             ("lin-Z", "new-bug", "z", "none"),
-            ("lin-K", "new-bug", "other", "none"),
         ]
         got = self.select(verdicts, items, 3, ["--trust", "lin", "--label", "factory"])
         self.assertEqual(got, [
@@ -437,8 +457,9 @@ class Select(unittest.TestCase):
         self.assertEqual(got, [["1", "f1", "verify", "#12"], ["2", "f2", "verify", "abc1234"],
                                ["3", "f3", "fixed-ref"], ["4", "f4", "fixed-ref"], ["5", "f5", "verify", "1234567"],
                                ["6", "f6", "cap"], ["7", "f7", "cap"]])
-        bad = [("1", "fixed", "f1", "$(touch x)"), ("2", "fixed", "f2", "#1 abc"), ("3", "new-bug", "f3", "$(x)")]
-        self.assertEqual(self.select(bad, items, extra=["--trust", "#"]),
+        items = {n: items[n] for n in "123"}
+        bad = [("1", "fixed", "f1", "$(touch x)"), ("2", "fixed", "f2", "#1 abc")]
+        self.assertEqual(self.select(bad, {n: items[n] for n in "12"}, extra=["--trust", "#"]),
                          [["1", "f1", "fixed-ref"], ["2", "f2", "fixed-ref"]])
         mixed = [("1", "new-bug", "f1", "none"), ("2", "fixed", "f1", "#9"), ("3", "fixed", "f3", "#9")]
         self.assertEqual(self.select(mixed, items, extra=["--trust", "#"]),
@@ -470,6 +491,17 @@ class Select(unittest.TestCase):
         got = self.select(verdicts, items, extra=["--label", "factory"])
         self.assertEqual(got, [["1", "one", "verdict"], ["4", "f4", "untrusted"], ["5", "f5", "untrusted"],
                                ["2", "f2", "bad-item"], ["3", "f3", "bad-item"], ["6", "f6", "bad-item"]])
+
+    def test_every_fetched_item_needs_exactly_one_valid_verdict(self):
+        items = {str(n): gh_item(n, "2026-11-01T08:00:00Z") for n in range(1, 4)}
+        ok = [("1", "new-bug", "a", "none"), ("2", "not-a-bug", "b", "none"), ("3", "new-bug", "c", "none")]
+        self.assertEqual([r[2] for r in self.select(ok, items, extra=["--label", "factory"])], ["untrusted", "verdict", "untrusted"])
+        self.assertEqual(self.select([], {}), [])
+        for verdicts, why in ((ok[:2], "3 no verdict line"), (ok + ok[2:], "3 duplicate verdict lines"),
+                              (ok[:2] + [("3", "new-bug", "c", "$(x)")], "3 malformed verdict line")):
+            with self.subTest(why=why), self.assertRaises(SystemExit) as e:
+                self.select(verdicts, items, extra=["--trust", "#"])
+            self.assertEqual(e.exception.code, "triage verdicts: " + why)
 
 
 if __name__ == "__main__":

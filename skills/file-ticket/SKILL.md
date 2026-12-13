@@ -1,6 +1,6 @@
 ---
 name: file-ticket
-description: Use when the user asks to file, open, create, or raise a ticket, issue, or bug report in the repo's tracker (GitHub issues, Linear, or another).
+description: Use when the user asks to file a ticket, issue, or bug report in the repo's tracker (GitHub issues, Linear, or another).
 category: workflow
 ---
 
@@ -62,8 +62,7 @@ Body, short:
 **Scope**: <where the fix likely lives, or what is out of scope.>
 ```
 
-Drop a section that has nothing real in it. No speculation presented as fact; mark a guess
-as a guess. Never mention coding agents or AI in the title, body, or comment.
+Drop a section that has nothing real in it.
 
 ## Labels
 

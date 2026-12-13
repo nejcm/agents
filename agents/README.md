@@ -4,7 +4,7 @@ Canonical execution profiles shared across all AI tools. Each file is a Markdown
 
 Agents are for named, isolated execution with model selection, tool policy, or
 platform-specific routing. Reusable procedures belong in `skills/`: keep the
-body thin and point it at the skill (see `security.md`).
+body thin and point it at the skill. No agents are defined yet.
 
 ## File Format
 

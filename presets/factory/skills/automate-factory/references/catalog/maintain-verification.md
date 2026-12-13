@@ -11,13 +11,9 @@
   Trusted.
 - **Writes**: report to `.factory/reports/maintain-verification/<date>.md`.
 - **Write levels**: report.
-- **Steps**: fetch lists what changed since the skill's last commit, hashes and paths only (no
-  commit messages), and, model-free, each mapped feature whose `Feature paths` a commit since then
-  touched. That base moves only when the skill changes, so a drifted feature stays flagged until
-  then. `feature_paths` holds one `[<feature>]="<glob> ..."` per `Feature paths` line. With
-  `changes`, when no commit since the last successful run's `end_commit` (from `runs.jsonl`)
-  touched a mapped feature's paths or the skill, the run appends `still flagged: <features>` to
-  the day's report with no model call and is recorded `skipped` `no-risk-change`; a dry run (the
+- **Steps**: fetch reads hashes and paths only, never commit messages. Its base is the skill's last
+  commit, which moves only when the skill changes, so a drifted feature stays flagged until then.
+  `feature_paths` holds one `[<feature>]="<glob> ..."` per `Feature paths` line. A dry run (the
   smoke run) always analyzes.
 
   ```bash

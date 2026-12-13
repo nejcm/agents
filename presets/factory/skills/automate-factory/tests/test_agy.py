@@ -149,7 +149,7 @@ class AgyRunTest(unittest.TestCase):
                 if name == "missing":
                     os.rename(f"{self.tmp.name}/bin", f"{self.tmp.name}/bin2")
                     os.remove(f"{self.tmp.name}/bin2/agy")
-                r = self.run_entry("report", models=f"[default]={PICK}", subs=[confirm("analyze")], extra=extra)
+                r = self.run_entry("report", models=f"[default]={PICK}", subs=[confirm("analyze"), *([(f'gh_path="{self.tmp.name}/bin/gh"', f'gh_path="{self.tmp.name}/bin2/gh"')] if name == "missing" else [])], extra=extra)
                 self.assertEqual(r.returncode, 1, r.stderr)
                 self.assertIn("model-unavailable: agy for analyze is missing or logged out", r.stderr)
                 self.assertEqual(self.agy(), [])
@@ -246,7 +246,8 @@ class AgyPipelineTest(unittest.TestCase):
         self.assertEqual([(v["model"], v["cli"], v["family"], v["verdict"]) for v in self.record()["items"][0]["reviews"]],
                          [("agy:gemini-4-neon", "agy", "google", "approve"), ("claude:sonnet", "claude", "anthropic", "approve")])
         [body] = [p["body"] for p in self.gh()["prs"]]
-        self.assertIn("- agy:gemini-4-neon (google): approve\n", body)
+        self.assertIn("- Reviewer 1: approve\n", body)
+        self.assertNotRegex(body, "gemini|google|sonnet|anthropic")
 
 
 borrow(AgyRunTest, test_run.RunShTest)

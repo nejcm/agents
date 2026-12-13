@@ -1,6 +1,6 @@
 ---
 name: refactor-code
-description: Use when the user asks to clean up, simplify, deduplicate, or restructure existing code without changing its behavior or public API. This one edits the code; to only report problems use code-review.
+description: Refactor code while preserving behavior
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,7 @@ Use this skill for behavior-preserving refactoring of an existing codebase. Keep
 
 ## Operating contract
 
-- Preserve observable behavior: inputs, outputs, public APIs, return and error behavior, side-effect order, mutation, async/concurrency semantics, logging, and feature-flag/configuration behavior.
+- Preserve the **behavior contract**, everything observable: inputs, outputs, public APIs, return and error behavior, side-effect order, mutation, async/concurrency semantics, logging, and feature-flag/configuration behavior.
 - Do not add features, change requirements, introduce dependencies, rewrite unrelated code, or silently change performance-sensitive behavior.
 - Read repository instructions first (`AGENTS.md`, contribution guides, architecture notes, and package scripts). Preserve unrelated working-tree changes.
 - Search before reading broadly. Start from the requested file/function, then inspect callers, exports, nearby tests, and the smallest relevant slices.
@@ -60,7 +60,7 @@ If coverage is weak, add a focused characterization test only when it is necessa
 
 Apply one cohesive change block at a time; do not rewrite a large file wholesale.
 
-- Consolidate repeated logic only after identifying the shared contract. Preserve validation order, default values, error paths, side effects, and source locations where they are observable.
+- Consolidate repeated logic only after identifying the shared contract. The merged code keeps each caller's behavior contract, including validation order, default values, and source locations where they are observable.
 - Prefer guard clauses and early returns when they reduce nesting without changing evaluation order, short-circuit behavior, or cleanup. Keep a conditional chain when the branches are not truly equivalent.
 - Extract a helper at the narrowest useful scope, with a name that describes domain intent. Avoid catch-all `utils` functions and abstractions used once unless they materially clarify the code.
 - Preserve types, exports, schemas, serialization, dependency injection seams, and public names unless the request explicitly permits an API change.
@@ -71,7 +71,7 @@ Apply one cohesive change block at a time; do not rewrite a large file wholesale
 Review the diff as a behavior change, not just a style change:
 
 - Confirm every audit item addressed is reflected in the diff and no unrelated file changed.
-- Check for altered branch order, eager evaluation, mutation, error behavior, async timing, resource cleanup, and logging.
+- Check the diff against the behavior contract, especially branch order, eager evaluation, and resource cleanup.
 - Remove unused helpers/imports and confirm formatting, lint, types, and tests pass using repository-defined commands.
 - If the project has a required full check, run it at the natural completion point. Do not start a development server or run a build unless repository instructions or the user require it.
 

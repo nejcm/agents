@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Factory automation; step rules in automate-factory references/safety.md.
+# Factory automation; step rules in automate-factory references/safety.md, mechanics in references/enforcement.md.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 [ ! -e .factory/pause ] || { echo paused; exit 0; }
@@ -444,7 +444,12 @@ run_check() { cd "$1" && timeout "${minutes}m" sh -c "$check_cmd"; }
 tracked_state() { (export GIT_INDEX_FILE=$view/check.index && cd "$work" && git read-tree HEAD && git add -u && git write-tree); }
 block() { echo "gate: $*" >&2; printf '%s\n' "$*" >> "$gates_log"; gate_block=1; exit 1; }
 mkdir "$view/repo" "$view/input" "$view/skills"
-ref="<base>" repo="<owner/repo>"
+ref="<base>" repo="<owner/repo>" gh_path="<gh path>"
+# The captured job PATH can put another gh (e.g. /usr/bin's) ahead of the one the probe passed.
+gh_ok() { [[ $(type -P gh) == "$gh_path" ]] || block "gh resolves to '$(type -P gh)', not the approved '$gh_path'"; }
+# Also checked here in the main shell: a block inside a caller's $(...) only ends that subshell.
+gh_ok
+gh() { gh_ok; command gh "$@"; }
 max_turns="<turns>" minutes="<minutes>"
 level="<level>"
 # Empty: no weekly limit.
@@ -639,7 +644,7 @@ done
 overlay() { local f=.factory/automations/$entry.$1.local.md; [ ! -f "$f" ] || { echo; cat "$f"; echo; }; }
 
 # Per CLI and stage kind (none: tool-less, read, exec, write); restricted: confined to its directory, no
-# shell; environment: a shell, bounded by the environment; weak: reads beyond its directory (see runners.md).
+# shell; environment: a shell, bounded by the environment; weak: reads beyond its directory (see cli-mapping.md).
 declare -A isolation=([claude:none]=restricted [claude:read]=restricted [claude:exec]=environment
   [claude:write]=environment [agy:none]=weak [agy:read]=weak [agy:exec]=environment [agy:write]=environment
   [agent:none]=weak [agent:read]=weak [agent:exec]=environment [agent:write]=environment [codex:none]=weak [codex:read]=weak [codex:exec]=environment [codex:write]=environment)
@@ -688,7 +693,7 @@ codex_run() {
     none) a+=(-s read-only --disable shell_tool) ;;
     read) a+=(-s read-only) ;;
     *) a+=(-s workspace-write -c sandbox_workspace_write.network_access=true
-      ${evidence:+--add-dir "$evidence"}) ;;
+      ${evidence:+--add-dir "$evidence" --add-dir "$TMPDIR"}) ;;
   esac
   [ "${m%@*}" = default ] || a+=(-m "${m%@*}")
   [[ $m != *@* ]] || a+=(-c "model_reasoning_effort=\"${m##*@}\"")
@@ -723,7 +728,7 @@ agent_run() {
     none | read) a+=(--mode ask)
       [ "$1" = read ] || deny='"Read(**)",'$deny
       mkdir -p .cursor && echo '{"permissions":{"allow":[],"deny":['"$deny"']}}' > .cursor/cli.json || return 1 ;;
-    *) a+=(--force --sandbox enabled ${evidence:+--add-dir "$evidence"}) ;;
+    *) a+=(--force --sandbox enabled ${evidence:+--add-dir "$evidence" --add-dir "$TMPDIR"}) ;;
   esac
   [ "$m" = default ] || a+=(--model "$m")
   rm -f "$4.txt"
@@ -879,6 +884,9 @@ extra_paths_ok() {
 }
 pr="" start="" commit="" gated="" changed=() added_to=() instr=() scope="" why="" weighted="" refactors=()
 scope_rule='scope: minimal, or scope: refactor <why a smaller fix is worse> when restructuring first makes the fix better; then commit each refactor step yourself with git commit, existing tests unchanged and passing at each, and leave the behaviour change uncommitted.'
+test_change_rule='One line per existing test file you changed, deleted or renamed (old path): test-change: <path from the repo root>: <one-line reason>. A file you only added lines to needs none while its old version still passes, so when adding tests never edit an existing line: put a new import on its own new line.'
+dependency_rule='Prefer existing code and the standard library; add a package only for substantial functionality, with one line per new package: dependency: <name> <why not in-house>.'
+escalate_rule='When going on needs credentials, production access, a decision your inputs leave open, or work outside your task, do not guess: say what is missing and end with the line escalated: <credentials|prod-access|ambiguous|out-of-scope>.'
 deps_py=$(cat <<'PY'
 import json, re, subprocess, sys
 start, commit, summary, locks_re, *guarded = sys.argv[1:]
@@ -987,6 +995,17 @@ clip() {
 }
 
 no_creds() { ! grep -qE "$creds_re"; }
+# The runner's own roots, logical and physical, stay on the runner; issue text may quote other machines' paths.
+no_paths() {
+  local t r p
+  t=$(cat)
+  for r in "$PWD" "$HOME" "${scratch:-}" "${TMPDIR:-}"; do
+    r=${r%/}
+    case $r in "" | /tmp | /var/tmp) continue ;; esac
+    p=$(cd "$r" 2> /dev/null && pwd -P) || p=$r
+    [[ $t != *"$r/"* && $t != *"$p/"* ]] || return 1
+  done
+}
 
 # Paths on stdin; prints those matching instructions or inside a skill dir (one with SKILL.md) at $1.
 instruction_paths() {
@@ -1006,6 +1025,7 @@ instruction_paths() {
 sendable() {
   [ "$(wc -c < "$1")" -le 65536 ] || block "body over GitHub's 65536 characters"
   no_creds < "$1" || block "credential-shaped text"
+  no_paths < "$1" || block "absolute machine path"
   [ "${FACTORY_DRY_RUN:-0}" != 1 ]
 }
 
@@ -1105,16 +1125,9 @@ edit() {
 Inputs, read-only: $check (report.md, profile.md, skills/). Edit only the working directory; never
 push or run gh, and commit only refactor steps as below.
 End your reply with a summary of what changed and why, last line edit: outcome=changed or
-edit: outcome=stopped. When the fix needs credentials, production access, a decision the report
-leaves open, or work outside this automation, do not guess: say what is missing and make the last
-line escalated: <credentials|prod-access|ambiguous|out-of-scope>. Before that, one line
-$scope_rule One line per
-existing test file you changed, deleted or renamed (old path):
-test-change: <path from the repo root>: <one-line reason>; a file you only added lines to needs
-none while its old version still passes, so when adding tests never edit an existing line: put a
-new import on its own new line. Prefer existing code and the standard
-library; add a package only for substantial functionality, with one line per new package:
-dependency: <name> <why not in-house>."
+edit: outcome=stopped. $escalate_rule Before the last line, one line
+$scope_rule $test_change_rule
+$dependency_rule"
   run_model edit "$(pick edit)" "$tools" "$work" "$view/edit.json" "$prompt" < /dev/null > "$view/summary.md" || rc=$?
   [ "$rc" = 0 ] || [ "$(wc -c < "$view/summary.md")" -gt "$summary_cap" ]
   [ "$(wc -c < "$view/summary.md")" -le "$summary_cap" ] || block "summary over $summary_cap bytes"

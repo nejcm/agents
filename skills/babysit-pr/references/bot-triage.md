@@ -4,8 +4,8 @@ Recurring bot findings that are safe to dismiss without a fresh `validate-extern
 A finding skips validation only when it matches a `recurring` or `strong` pattern below and every
 "Skip when" condition holds in the current code. `candidate` patterns still get validated.
 
-Never skip, whatever matches: security, privacy, auth, permissions, billing, data retention,
-migrations, concurrency, or any finding the bot rates high severity.
+Never skip, whatever matches: a finding in a high-risk area (the list in `../SKILL.md` step 3),
+or any finding the bot rates high severity.
 
 Add a pattern only after a real dismissal, in this shape. Promote `candidate` to `recurring`
 after several verified dismissals, and to `strong` only when it is narrow and low-risk.

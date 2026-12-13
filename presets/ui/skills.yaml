@@ -2,7 +2,7 @@
 
 "*":
   skills:
-    - name: https://github.com/elayadesign/ai-design-skills/blob/main/skills/landing-page-design
+    - name: https://github.com/elayadesign/ai-design-skills/tree/main/skills/landing-page-design
       key: ai-design-skills/landing-page-design
     - name: https://github.com/anthropics/skills
       key: anthropics/frontend-design

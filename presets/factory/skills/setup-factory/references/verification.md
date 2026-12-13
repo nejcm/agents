@@ -19,7 +19,11 @@ discoverable by every harness. Requires a working `Run` section from phase 3.
    questions, so it does not rediscover them, and this skill's write rule: scaffolding and proof
    evidence go under `.factory/` or the generated skill dir. Keep its default output location,
    `.cursor/skills/verify-<app>/`, so `maintain-verification-skill` works unmodified. Its own
-   step 4 (prove the skill end to end) is part of this phase, not optional.
+   step 4 (prove the skill end to end) is part of this phase, not optional. Its helpers take the
+   project root (default `pwd -P`, never the Git root) and an evidence-dir override, and fail a
+   check that finds no files where files are expected. Run the proof from a `git archive` export
+   in a `mktemp -d` dir outside any checkout, as `fix-issues` stages do. One generator proof does
+   not certify the other features.
 3. **Symlink** the canonical dir into the other harnesses' project skill dirs, relative per skill:
 
    ```bash
@@ -42,6 +46,9 @@ discoverable by every harness. Requires a working `Run` section from phase 3.
    commit since the skill last changed touched one of its paths.
 6. Skip `create-verification-skill`'s step 5 (offering a maintenance cadence); `automate-factory`
    handles scheduling.
+7. Run the repo's formatter check (the format step of the profile's `Check recipe`, else its
+   format script) on the generated files Git would track, and fix what it reports. Propose
+   ignoring the proof output and logs the run left outside `.factory/`; the skill stays tracked.
 
 ## Output
 

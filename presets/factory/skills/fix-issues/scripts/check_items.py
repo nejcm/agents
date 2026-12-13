@@ -183,22 +183,20 @@ def select(report, items, cap, trust, label, verify, skip, base_red=False):
     skip = dict(s.split("=", 1) for s in skip)
     never = datetime.datetime.max.replace(tzinfo=datetime.timezone.utc)
     run = {}
-    with open(report, errors="replace") as f:
-        for line in f:
-            line = line.rstrip("\n")
-            if VERDICT.fullmatch(line) or FIXED_ANY_REF.fullmatch(line):
-                i, verdict, feature, ref = (x.split("=", 1)[1] for x in line.split(" ", 4)[1:])
-                path = os.path.join(items, i + ".json")
-                if i not in run and os.path.isfile(path):
-                    try:
-                        with open(path) as g:
-                            obj = json.load(g)
-                        labels = {x["name"] for x in obj.get("labels") or ()
-                                  if isinstance(x, dict) and isinstance(x.get("name"), str)}
-                        created = parse_time(obj.get("createdAt", obj.get("created"))) or never
-                    except (OSError, ValueError, AttributeError, TypeError):
-                        obj, labels, created = None, set(), never
-                    run[i] = created, verdict, feature, ref.lstrip("#"), obj, labels, ref
+    found, bad = verdicts(report, items, lambda line: VERDICT.fullmatch(line) or FIXED_ANY_REF.fullmatch(line))
+    if bad:
+        sys.exit(bad)
+    for i, line in found.items():
+        verdict, feature, ref = (x.split("=", 1)[1] for x in line.split(" ", 4)[2:])
+        try:
+            with open(os.path.join(items, i + ".json")) as g:
+                obj = json.load(g)
+            labels = {x["name"] for x in obj.get("labels") or ()
+                      if isinstance(x, dict) and isinstance(x.get("name"), str)}
+            created = parse_time(obj.get("createdAt", obj.get("created"))) or never
+        except (OSError, ValueError, AttributeError, TypeError):
+            obj, labels, created = None, set(), never
+        run[i] = created, verdict, feature, ref.lstrip("#"), obj, labels, ref
     taken, fixes = set(), 0
     for i in sorted(run, key=lambda i: (run[i][0], i)):
         _, verdict, feature, ref, obj, labels, raw = run[i]
@@ -234,11 +232,32 @@ def select(report, items, cap, trust, label, verify, skip, base_red=False):
         print(f"{i}\t{feature}\t{why}" + (f"\t{raw}" if why == "verify" else ""))
 
 
-def project(report):
+def verdicts(report, items, valid):
+    fetched = {n[:-5] for n in os.listdir(items) if n.endswith(".json")} if os.path.isdir(items) else set()
+    found, bad = {}, {}
     with open(report, errors="replace") as f:
         for line in f:
-            if VERDICT.fullmatch(line.rstrip("\n")):
-                print(line, end="")
+            line = line.rstrip("\n")
+            m = re.match(r"fix-issues: id=(\S+)", line)
+            if not m or m[1] not in fetched:
+                continue
+            if not valid(line):
+                bad[m[1]] = "malformed verdict line"
+            elif m[1] in found:
+                bad[m[1]] = "duplicate verdict lines"
+            else:
+                found[m[1]] = line
+    bad.update((i, "no verdict line") for i in fetched - found.keys() - bad.keys())
+    found = {i: line for i, line in found.items() if i not in bad}
+    return found, bad and "triage verdicts: " + "; ".join(f"{i} {why}" for i, why in sorted(bad.items()))
+
+
+def project(report, items):
+    found, bad = verdicts(report, items, VERDICT.fullmatch)
+    for line in found.values():
+        print(line)
+    if bad:
+        sys.exit(bad)
 
 
 def check_write(tool, body_key, body_file, fixed, stream):
@@ -270,8 +289,8 @@ def check_write(tool, body_key, body_file, fixed, stream):
 
 
 def main(argv, stdin=sys.stdin.buffer):
-    if len(argv) == 2 and argv[0] == "--project":
-        return project(argv[1])
+    if len(argv) == 3 and argv[0] == "--project":
+        return project(*argv[1:])
     if len(argv) == 5 and argv[0] == "--write":
         return check_write(*argv[1:], stdin)
     if len(argv) == 3 and argv[0] == "--spec":
@@ -292,7 +311,7 @@ def main(argv, stdin=sys.stdin.buffer):
         sp.add_argument("--skip", action="append", default=[])
         return select(**vars(sp.parse_args(argv[1:])))
     ap = argparse.ArgumentParser(usage="check_items.py <prefix> <dir> [--mcp <tools>] "
-                                 "[--skip-judged <reports dir> <today>.md] < stream.jsonl | --project <report> | "
+                                 "[--skip-judged <reports dir> <today>.md] < stream.jsonl | --project <report> <items dir> | "
                                  "--write <tool> <body key or ''> <body file> <fixed args JSON> < stream.jsonl | "
                                  "--spec <features dir> <feature> < spec.md | --select ... | "
                                  "--deferred <reports dir> <today>.md")

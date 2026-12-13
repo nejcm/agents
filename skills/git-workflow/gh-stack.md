@@ -18,7 +18,8 @@ git config remote.pushDefault origin   # required if repo has >1 remote
 - `gh stack view --json` — machine-readable stack state (use over `--short`, which is for humans)
 - `gh stack sync [--prune]` — fetch, reconcile with GitHub, rebase, push; `--prune` deletes local branches for merged PRs
 - `gh stack rebase --upstack [--continue|--abort]` — replay branches above onto a change; use after editing a lower layer
-- `gh stack checkout <target>|up|down|top|bottom` — navigate the stack
+- `gh stack checkout <stack#|pr#|branch>` — check out a stack or one of its branches
+- `gh stack up|down [n]`, `gh stack top|bottom|trunk` — move within the stack
 - `gh stack merge <pr#|stack#> --yes [--squash|--merge|--rebase]` — merge a PR and everything below it (or a whole stack); all-or-nothing
 - `gh stack unstack --local` — drop the local stack link (keeps the stack on GitHub); needed before re-checking-out a conflicting PR
 

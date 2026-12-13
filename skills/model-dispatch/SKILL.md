@@ -1,6 +1,6 @@
 ---
 name: model-dispatch
-description: Calling another agent CLI (Codex, Cursor `agent`, `claude`, OpenCode, Antigravity) — artifact handling so results stay out of the parent's context, model ID resolution, and per-CLI traps. Use when shelling out to another agent CLI.
+description: Use when shelling out to another agent CLI (Codex, Cursor `agent`, `claude`, OpenCode, or Antigravity).
 ---
 
 # Model Dispatch
@@ -20,7 +20,7 @@ list for flags and IDs; never invent them.
 
 Callers name a family; resolve it to the newest release in that CLI's model
 list unless the user names a release. Claude families → `claude`; Sol, Luna →
-`codex`; Grok → Cursor `agent`; DeepSeek, GLM, Qwen → `opencode`; Gemini →
+`codex`; Grok → Cursor `agent`; DeepSeek, GLM, Qwen → `opencode`; Gemini, Neon →
 `antigravity`. Pass the ID explicitly and keep it on resume. If the CLI has no
 equivalent for the requested effort, say so instead of taking the default.
 

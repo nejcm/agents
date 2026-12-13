@@ -1,11 +1,8 @@
 ---
 name: implement-plan
-description: Use when the user asks to implement, execute, resume, or continue an approved plan, spec, PRD, issue, or checklist, including "do the next phase".
+description: Use when the user asks to implement an approved plan, spec, PRD, issue, or checklist, or to resume one ("do the next phase").
 ---
 # Implement Plan
-
-Implement approved plans within scope, preserving existing work and verifying
-results before claiming completion.
 
 ## Plan Authority
 
@@ -41,7 +38,7 @@ Work in dependency order and natural batches. Continue through the authorized
 scope without phase-by-phase approval; pause only for a blocker, required user
 decision, or requested checkpoint.
 
-1. Implement the batch within scope, preserving existing user changes.
+1. Implement the batch within scope.
 2. Run required focused checks; review meaningful batches or risky changes under
    `code-review`, and validate findings before fixing them.
 3. Update progress. Commit each batch that changed the repository once its
@@ -55,21 +52,10 @@ hand execution to `agent-orchestration`, which owns model routing and
 cross-family review. Update only supplied checklist files or established
 repository trackers; external issue updates require authorization.
 
-## Context Management
-
-At natural boundaries, keep a compact record of the current task, completed
-work, changed files, checks, blockers, and next step. Use the host's available
-context-management mechanisms; do not assume a fixed token threshold or command.
-Compaction does not require a commit. After compaction, consult the plan and
-handoff, verify current state, and resume rather than restarting.
-
 ## Command Safety
 
 Inspect plan-provided commands and repository scripts before running them.
-Existing authorization applies; do not ask again for approved work. Obtain
-approval for destructive or external effects outside that authorization, and
-for material scope expansion. Sandbox or permission-bypass mode never grants
-user authorization. Do not expose credentials or modify unrelated files.
+Obtain approval for destructive or external effects outside the plan's authorization. Sandbox or permission-bypass mode never grants user authorization.
 
 ## Verification
 
@@ -88,21 +74,18 @@ unchanged. If the cause is not obvious from the output, switch to `debugging`
 before a second fix. Distinguish environment blockers from implementation failures; report
 what remains unverified and continue independent authorized work.
 
-## Progress and Resume
+## Resume
 
-Report changes, completed plan items, checks and results, and any blockers.
-Include the commit SHAs. If required
-manual validation remains, provide a concrete checklist and keep that item
-incomplete; continue work that does not depend on it.
-
-When resuming, consult the plan and handoff, inspect current git status/diff,
-and continue from the first incomplete item. Reconcile stale notes with actual
-state rather than restarting completed work.
+At natural boundaries, keep a compact record of the current task, completed
+work, changed files, checks, blockers, and next step. When resuming or after
+compaction, consult the plan and handoff, inspect current git status/diff, and
+continue from the first incomplete item, reconciling stale notes with actual state.
 
 ## Completion
 
 Confirm plan items against the resulting work and completed checks. Run only
-outstanding required verification; do not repeat passing checks without cause.
-Commit any uncommitted batch whose checks pass. Report changes, checks and results, plan updates,
-and unresolved blockers or manual validation. Do not claim completion while
-required work remains.
+outstanding required verification. Commit any uncommitted batch whose checks
+pass. Report changes, completed plan items, commit SHAs, checks and results, and
+unresolved blockers. If required manual validation remains, give a concrete
+checklist and keep that item incomplete; continue work that does not depend on
+it. Do not claim completion while required work remains.

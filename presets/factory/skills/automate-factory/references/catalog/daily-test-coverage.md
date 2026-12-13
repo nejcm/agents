@@ -4,7 +4,7 @@
 - **Requires**: `gh` logged in; a coverage report uploaded as a CI artifact on the default branch (profile's `CI`
   or `Baselines`); without one the entry is unavailable, since running the suite here would
   execute code outside the view.
-- **Runners**: local, external ticket (at `pr`, as a [ticket spec](../runners.md#external-runners) with period `day` or `week`).
+- **Runners**: local, external ticket (at `pr`, as a [ticket spec](../external-runners.md) with period `day` or `week`).
 - **Input**: the latest default-branch coverage artifact, the SHA its run measured, and the paths
   changed in the day before that commit's date and not since, so every listed path is the code the
   coverage describes. Trusted: the repo's own CI output and tracked files.
@@ -12,12 +12,9 @@
   `pr`, new tests as one PR.
 - **Write levels**: report, draft-pr and pr. `allow`: test paths only (`tests/*`,
   `*.test.*`, `*_test.go`, the repo's own pattern).
-- **Steps**: fetch, read-only. `pull_request*` runs are dropped, as in
-  [failed-ci-triage](failed-ci-triage.md): a fork PR's branch can share the base's name. A failed
-  path listing blocks the run. A coverage run whose SHA is not an ancestor of the checkout (the
-  checkout is behind, or the branch was rewritten) ends the run `skipped` `coverage-not-ancestor`
-  with one report line and no model call. A path changed after that SHA is left out until a later
-  coverage run measures it:
+- **Steps**: fetch, read-only. It drops `pull_request*` runs, since a fork PR's branch can share
+  the base's name. A coverage SHA outside the checkout means the checkout is behind or the branch
+  was rewritten. A path changed after that SHA waits for a later coverage run to measure it:
 
   ```bash
   fetch() {
@@ -45,11 +42,12 @@
 ## Prompt
 
 ```text
-From the coverage report in input/coverage/, measured at the commit in input/coverage.sha, and
-the paths in input/changes.txt (changed in the day before that commit, unchanged since it), list
-changed code in repo/ with no test covering it, riskiest first, with file and lines, and for each a
-one-line test idea that needs no mock of the unit under test. Name the coverage commit in the
-report. Judge no path outside input/changes.txt. Change nothing.
+From the coverage report in input/coverage/, measured at the commit in input/coverage.sha, account
+for every path in input/changes.txt (changed in the day before that commit, unchanged since it):
+list its changed code in repo/ that no test covers, riskiest first, with file and lines and a
+one-line test idea that needs no mock of the unit under test, or say why it has no gap (covered,
+not code). Name the coverage commit in the report. Judge no path outside input/changes.txt.
+Change nothing.
 ```
 
 ## Edit prompt

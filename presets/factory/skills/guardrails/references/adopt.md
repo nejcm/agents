@@ -1,13 +1,15 @@
 # Adopt
 
 One tool, one gate, one confirmed diff. Every adopted gate meets the contract below; the
-commands come from the reference's verified section for the tool, else from the tool's current
-docs, cited ([Invocation](../SKILL.md#invocation)). "The reference" below is the tool's category
-reference, or those docs when the category has none.
+commands come from the tool's verified reference, else the tool is *unverified*
+([Invocation](../SKILL.md#invocation)). "The reference" below is the tool's category reference,
+or its current docs when the category has none.
 
 ## Contract
 
-- **Pinned version**: an exact version in the manifest and the lockfile, never a range. A tool
+- **Pinned version**: an exact version in the manifest, never a range, and the lockfile updated
+  when the repo tracks one; with none tracked (or the lockfile ignored), the record names the
+  missing transitive lock coverage. Never force-add an ignored file. A tool
   with no manifest entry is pinned where it is invoked: the exact version in the CI command
   (`go run <module>@v<x.y.z>`, never `@latest`), or the toolchain version the repo already pins
   for one that ships with it (a compiler lint, `go vet`).
@@ -26,10 +28,9 @@ reference, or those docs when the category has none.
 
 ## Steps
 
-1. **Preconditions**: `git status --porcelain --untracked-files=no` is empty (else stop: the
-   diff must hold only this change); the tool's source of commands is settled per
-   [Invocation](../SKILL.md#invocation): a verified section, or its current docs fetched and
-   cited now, the adoption marked `unverified` (docs unreachable: stop); the
+1. **Preconditions**: `git status --porcelain --untracked-files=no` is empty (else stop and ask
+   the user to commit or stash them, setup edits included: the diff must hold only this change); the tool's source of commands is settled: a verified
+   reference, or the current docs of an *unverified* tool, fetched now (unreachable: stop); the
    profile's `Guardrails` line for it, if any, is reconciled with the tree first: the config and
    baseline files it names are in `HEAD` (`git cat-file -e HEAD:<file>`): `pending` becomes
    `adopted at <short SHA>`, then report the line and stop, unless the user asked to re-baseline
@@ -43,7 +44,7 @@ reference, or those docs when the category has none.
 4. **Install pinned and configure**, per the reference. The version is the latest stable one
    the package registry reports now, named to the user; never one from memory.
 
-   A tool without a verified section is not installed or run before the user confirms it. Stop
+   A tool without a verified reference is not installed or run before the user confirms it. Stop
    and show: the package name, its registry page URL, the exact version, the exact install
    command and the docs cited for it; wait for a yes (no: remove the worktree, record nothing).
    That install runs with lifecycle scripts off where the package manager has a flag for it:
@@ -91,9 +92,9 @@ reference, or those docs when the category has none.
 
 ## Legacy APIs
 
-No category reference yet: adopted per the contract with each tool's current docs, unverified
-([Invocation](../SKILL.md#invocation)). The user names the legacy pattern, never the model, and the
-rule kind follows from what it is:
+No category reference: each tool is *unverified* ([Invocation](../SKILL.md#invocation)), adopted
+per the contract. The user names the legacy pattern, never the model, and the rule kind follows
+from what it is:
 
 | Kind | When | Tools |
 | --- | --- | --- |
@@ -109,8 +110,8 @@ integration and end-to-end tests are assessed by fit in [audit](audit.md). Adopt
 follows the contract above for the gate only; what to test and how comes from
 `testing-best-practices` ([Rules](../SKILL.md#rules)). No scheduled run generates property tests.
 
-For property tests and fuzzing that is its "Property tests and fuzzing" section. Guardrails has no
-fuzz reference yet, so `guardrails adopt <fuzzer>` follows the fuzzer's current docs, unverified
-([Invocation](../SKILL.md#invocation)), and departs from this contract in two ways: no baseline (a
-crash found at adoption is fixed or adoption stops), and the per-PR gate replays the corpus only.
+For property tests and fuzzing that is its "Property tests and fuzzing" section. With no fuzz
+reference, `guardrails adopt <fuzzer>` is *unverified* ([Invocation](../SKILL.md#invocation)) and
+departs from this contract in two ways: no baseline (a crash found at adoption is fixed or
+adoption stops), and the per-PR gate replays the corpus only.
 Its negative control is a seeded crashing input the replay must fail on.

@@ -14,13 +14,12 @@
 - **Write levels**: report, draft-pr. `allow`: the source and test dirs the user
   picks, never CI config or manifests. A reused PR gets the CI cap in
   [safety.md](../safety.md#steps) Loop caps. `watch` fills `<remote url>` at every level.
-  At `draft-pr`, `red_base=allow`: the red base is this entry's input.
+  At `draft-pr`, `red_base=allow`.
 - **Steps**: the first block replaces the run script's watch line, the second `fetch`;
-  `workflows` holds the workflow names in scope. `detect` makes one
-  `gh run list --branch <base> --limit 50` call, drops `pull_request*` runs (a fork PR's branch
-  can share the base's name), and prints one event per failed in-scope run
-  (key: the run ID), grouped into one fire per head SHA, oldest first, only once every in-scope
-  run on that SHA has completed. Candidates are runs created at most 24 hours before the newest
+  `workflows` holds the workflow names in scope. `detect` drops `pull_request*` runs (a fork PR's
+  branch can share the base's name) and prints one event per failed in-scope run (key: the run
+  ID), grouped into one fire per head SHA, oldest first, only once every in-scope run on that SHA
+  has completed. Candidates are runs created at most 24 hours before the newest
   `done` line in the seen ledger, or in the last 24 hours with none, so a SHA still running when
   a newer one fired is not lost. A failure whose workflow later succeeded on `<base>`, and every
   failure on a SHA that `issue-pipeline` merged (its `merges.tsv`), is marked `done` without a

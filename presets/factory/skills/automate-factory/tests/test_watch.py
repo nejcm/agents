@@ -74,7 +74,7 @@ class WatchTest(unittest.TestCase):
                 f.write(events)
         with open(test_run.RUN_SH) as f:
             script = f.read()
-        for k, v in {"<base>": "main", "<owner/repo>": "o/r", "<turns>": "5", "<minutes>": "1", "<level>": level,
+        for k, v in {"<base>": "main", "<owner/repo>": "o/r", "<gh path>": f"{self.tmp.name}/bin/gh", "<turns>": "5", "<minutes>": "1", "<level>": level,
                      "<weekly usd>": weekly}.items():
             script = script.replace(k, v)
         self.assertIn(SETTINGS, script)

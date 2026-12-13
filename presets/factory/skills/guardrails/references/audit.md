@@ -41,8 +41,8 @@ place through evals.
    - Type systems, illegal states unrepresentable, refinement types
    - Refactoring, deep modules, clear module boundaries
    - Codemods for repo-wide changes, with tools that edit the syntax tree, not find-and-replace
-   - Dead code and legacy APIs deleted, so agents cannot copy the wrong pattern (tools per
-     language: [dead-code.md](dead-code.md#choosing-a-tool))
+   - Dead code and legacy APIs deleted, so agents cannot copy the wrong pattern (report the
+     per-language rows from [dead-code.md](dead-code.md#detect-the-stack) before recommending a tool)
 2. **Static analysis** (catches problems before anything runs)
    - Type checking, custom lint rules, formatters
    - Architecture and import-boundary checks, dependency rules
@@ -78,8 +78,8 @@ In the reply; no file.
 2. **Scorecard**: one row per checklist item with status, evidence and fit.
 3. **Top improvements**: 5 to 10, ranked by payoff over effort. Each: the problem with evidence,
    the concrete change (tool, rule or test, named for this stack), effort (S/M/L), what it
-   replaces or prevents, and `guardrails adopt <tool>`, marked unverified unless the tool has a
-   verified section ([Invocation](../SKILL.md#invocation)). Tools already installed or in the
+   replaces or prevents, and `guardrails adopt <tool>`, marked *unverified* unless the tool has a
+   verified reference ([Invocation](../SKILL.md#invocation)). Tools already installed or in the
    standard toolchain come before new dependencies.
 4. **Prose to convert**: agent-facing rules that should become a lint, type, test or CI check,
    and rules to delete.

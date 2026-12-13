@@ -45,6 +45,8 @@ handled or reported, not stops.
 | ---- | ---- |
 | `SKILL.md` | The procedure the agent follows: gate mode, lanes, loop, stop conditions. |
 | `references/setup.md` | Installing or upgrading the GitHub gate; read only when doing that. |
+| `references/auto-mode.md` | How `--auto` hands user questions and decisions to delegates. |
+| `references/pr-media.md` | Adding screenshots of a visible change to the PR. |
 | `references/merge-rules.md` | Judgment rules the final reviewer applies, and its `Merge:` verdict line. |
 | `agents/openai.yaml` | Codex metadata; disables implicit invocation. |
 | `assets/merge-policy.json` | Default rules. Local mode uses it unless the repo has `.github/merge-policy.json`; Setup copies it there. |
@@ -91,32 +93,13 @@ when it can't evaluate; that is a block, never a pass. `MERGE_POLICY` overrides 
   every push.
 - Arms auto-merge with `--match-head-commit`; disarms only auto-merge it armed itself.
 
-## Install in a repo (optional)
+## Install or upgrade the gate in a repo (optional)
 
-Local mode needs none of this. Install the gate to move enforcement onto GitHub, where the agent
-can't skip it and required checks back it. By hand:
-
-1. Copy `assets/merge-gate.yml` → `.github/workflows/`, `assets/merge-gate.sh` →
-   `.github/scripts/` (executable), `assets/merge-policy.json` → `.github/`.
-2. Tailor `deny_paths`, `test_paths` and `exclude_from_size` to the repo. Keep `shadow`.
-3. Dry-run the script on recent merged PRs and check the verdicts make sense.
-4. Merge the setup PR by hand (it touches `.github/`, so it can't auto-merge).
-5. Then, in this order: enable auto-merge (`gh api -X PATCH repos/<owner/repo> -F allow_auto_merge=true`),
-   and add the CI check(s) plus `merge-gate` as required status checks on the default-branch ruleset,
-   pinning `merge-gate` to the GitHub Actions app (`integration_id` 15368) so a token posting the status by hand can't pass it.
-   Then either the merge queue (org-owned public repos, or private on Enterprise Cloud; add
-   `merge_group:` to each required CI workflow) or "Require branches to be up to date before merging".
-   Requiring `merge-gate` before the workflow is on the default branch blocks every PR.
-6. Watch `shadow` verdicts for a week or two; switch `mode` to `enforce` when you agree with them.
-
-To take a PR over by hand at any point, remove the `ship` label.
-
-## Upgrade
+Local mode needs none of this. Installing the gate moves enforcement onto GitHub, where the agent
+can't skip it and required checks back it: see [`references/setup.md`](references/setup.md). To
+take a PR over by hand at any point, remove the `ship` label.
 
 Both gate files carry a `# merge-gate vN` header. Bump it in `assets/` with every gate change.
-When a repo's header is older, copy the workflow and script over (never its policy) in a PR.
-Policy default changes (the size ceiling, new `deny_paths`/`test_paths` entries) reach only new
-installs, and the ruleset source pin is a repo setting: apply both to an existing repo by hand.
 
 ## Limits
 

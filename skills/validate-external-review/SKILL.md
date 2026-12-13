@@ -1,6 +1,6 @@
 ---
 name: validate-external-review
-description: Use when the user provides or points to findings from another model, a review bot, or a teammate and asks whether they are real — validate, triage, or cross-check them against the actual code. For a fresh review of the code itself use code-review.
+description: Use when the user provides or points to findings from another model, a review bot, or a teammate and asks whether they are real. For a fresh review of the code itself use code-review.
 ---
 
 # Validate External Review
@@ -13,28 +13,20 @@ Take a review report from another LLM or source, verify each finding against the
 
 ## Workflow
 
-### 1. Ingest the review
+### 1. Parse findings
 
-If the input (pasted, file path, or URL) is ambiguous or can't be parsed as a review with discrete findings, ask the user to paste findings one at a time or reformat.
-
-### 2. Parse findings
-
-Extract every discrete finding. For each, capture:
+Extract every discrete finding from the input (pasted, file path, or URL). For each, capture:
 - **Claim**: what the reviewer says is wrong
 - **Location**: file:line references, if provided
 - **Severity**: whatever the reviewer assigned (Critical / Important / Minor)
 
-If the review has no structured findings, summarise what it asserts and ask the user to confirm before proceeding.
+If the review has no discrete findings, summarise what it asserts and ask the user to confirm before proceeding.
 
-### 3. Verify against codebase
+### 2. Verify against codebase
 
-For each finding:
-- Read the referenced file:line and surrounding context
-- Check whether the claim matches the actual code
-- If the reviewer provides a suggested fix, evaluate whether it's correct
-- If no location is given, search the codebase for the described pattern
+For each finding, read the referenced file:line and its surrounding context; with no location given, search the codebase for the described pattern.
 
-### 4. Classify
+### 3. Classify
 
 Assign one verdict per finding:
 
@@ -52,7 +44,7 @@ For each verdict, include:
 - Evidence: quote the relevant code or file paths
 - Reasoning: 1-2 lines on why this verdict was reached
 
-### 5. Report
+### 4. Report
 
 Output a structured triage:
 
@@ -82,7 +74,7 @@ Verified against: [branch/HEAD]
 
 ```
 
-### 6. Next steps
+### 5. Next steps
 
 End with a clear prompt — don't act:
 

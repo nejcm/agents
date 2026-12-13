@@ -1,6 +1,6 @@
 ---
 name: ci-speed
-description: Make a repo's CI as fast as possible without letting it lie. Use when the user asks to speed up, audit, or optimize CI, GitHub Actions workflows, test shards, or pre-commit/pre-push hooks.
+description: Speed up a repo's CI without weakening checks
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,7 @@ Make this repo's CI as fast as possible without letting it lie. Target: a PR get
 
 ## Rules that outrank speed
 
-- The full suite runs before anything reaches main, in a merge queue. Selection only narrows PR feedback.
+- The full suite runs before anything reaches main: in a merge queue, or, where there is none (personal repos), as a required PR check with "Require branches to be up to date before merging" on. Selection only narrows PR feedback.
 - Never hide failures. No retries, wider timeouts or skipped tests. A check that needs a retry has a bug; find it.
 - Never check less. Lint rules and required checks only stay or grow.
 
@@ -29,9 +29,9 @@ Pull the last 150 runs and split every job into waiting, setup and running, at p
 - **Tests, under 30 seconds per shard:** `bun test`. Test files keep their `vitest` imports. Isolate modules, not processes, reset state after every file, and run in random order to flush out leaks.
 - **Install and scripts:** bun. Delete npm, yarn, pnpm, Prettier, ESLint, oxlint, Vitest and Jest. If a tool only exists in a canary, pin that exact canary.
 - **Shards:** buy cores before shards, match workers to cores, and give each shard its own throwaway database. Split any test file over 20 seconds. Balance shards from file times that main records on every full run, and prove the shards together ran every file.
-- **Fewer tests, on evidence:** for two weeks, log every test failure you fix as a caught regression or a change detector. Delete the files that only detect change and ban their patterns in AGENTS.md. Never delete tests for authorization, privacy, migrations or concurrency.
+- **Fewer tests, on evidence:** file a ticket to log, for two weeks, every test failure fixed as a caught regression or a change detector, then delete the files that only detect change and ban their patterns in AGENTS.md. Never delete tests for authorization, privacy, migrations or concurrency.
 - **Shape:** run lint, typecheck, build and tests in parallel. Fold the small checks into one job that lists every failure.
-- **Selection:** on PRs, run only the tests the diff can reach, and list the inputs that rerun everything. Then hide a real change from it on purpose and confirm CI goes red.
+- **Selection:** on PRs, run only the tests the diff can reach (without a merge queue, as a fast job beside the full suite), and list the inputs that rerun everything. Then hide a real change from it on purpose and confirm CI goes red.
 - **Local, under 9 seconds:** hk hooks. Pre-commit formats and lints staged files; pre-push runs the same check as CI. A hook, not a line in AGENTS.md, because agents skip steps.
 - **Keep it fast:** fail any job that exceeds its budget.
 

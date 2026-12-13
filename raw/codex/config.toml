@@ -33,11 +33,3 @@ enabled = false
 [[skills.config]]
 path = "../.agents/skills/thermo-nuclear-code-quality-review/SKILL.md"
 enabled = false
-
-[[skills.config]]
-path = "../.agents/skills/to-spec/SKILL.md"
-enabled = false
-
-[[skills.config]]
-path = "../.agents/skills/wayfinder/SKILL.md"
-enabled = false

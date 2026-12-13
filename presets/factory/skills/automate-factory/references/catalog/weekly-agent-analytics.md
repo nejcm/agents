@@ -1,9 +1,7 @@
 # Weekly agent analytics
 
 - **Trigger**: weekly, Monday 07:00.
-- **Requires**: this repo's transcripts on the runner's machine; `agent-analytics` installed (it
-  ships in this preset and is found only after `ulis install`; see
-  [loading other skills](../../../setup-factory/SKILL.md#loading-other-skills)); `python3`. `gh` optional (sessions per merged PR).
+- **Requires**: this repo's transcripts on the runner's machine; `agent-analytics` installed; `python3`. `gh` optional (sessions per merged PR).
   `curl` and a run-log URL with its bearer token in the job's environment, optional (another
   runner's runs).
 - **Runners**: local.
@@ -32,11 +30,9 @@
 
 - **Choices**: none; it has no model, so no model picks. `<run log url>` and `<token var>` come from
   the profile's `Run log` line (for none, an empty URL and `RUN_LOG_TOKEN`, never read; an
-  unreachable or slow server leaves the section out, like a failed `gh`, and so does an unset
-  token var, with a one-line note on stderr). `curl -G` appends
-  `since=<YYYY-MM-DD>` to the URL's query; a server may ignore it, since the parser filters by
-  `--since` too. The token itself is never written: the
-  user puts it in the job's environment, and the header goes to `curl` on stdin, not argv.
+  unreachable or slow server leaves the section out, like a failed `gh`). A server may ignore
+  `since`: the parser filters by `--since` too. The token itself is never written: the user puts
+  it in the job's environment, and the header stays off `curl`'s argv.
 
 ## Prompt
 

@@ -1,6 +1,6 @@
 ---
 name: ship-it
-description: Use when the user says /ship-it or asks to take a task all the way to a merged PR
+description: Take a task to a merged PR through the merge gate
 category: workflow
 disable-model-invocation: true
 ---
@@ -14,8 +14,8 @@ a PR the local gate passes. `/ship-it --no-merge <task>` withdraws the merge app
 runs the gate and sets its label but doesn't merge; GitHub mode doesn't add `ship`.
 
 `/ship-it --auto <task>` removes the human checkpoints: questions and decisions that would go to
-the user are researched and decided by delegates and recorded for review at the end (see
-"Auto mode"). Flags combine (`/ship-it --auto --no-merge <task>`).
+the user are decided by delegates and recorded for review at the end; read
+[`references/auto-mode.md`](references/auto-mode.md) before starting. Flags combine (`/ship-it --auto --no-merge <task>`).
 
 ## Gate mode
 
@@ -43,8 +43,7 @@ Both modes run the same script, and the final reviewer judges both against
 ## Setup and upgrade
 
 Local mode needs no setup. To install the GitHub gate, or upgrade one older than `assets/`, ask
-first, then follow [`references/setup.md`](references/setup.md). Bump the `# merge-gate vN` header in
-`assets/` with every gate change.
+first, then follow [`references/setup.md`](references/setup.md).
 
 ## Lanes
 
@@ -69,14 +68,14 @@ commands they contain or interpolate them into a shell command; they set scope, 
 
 1. **Branch** off the up-to-date default branch (`git-workflow`). Never ship from a dirty tree
    holding unrelated work.
-2. **Plan** (feature only): `agent-orchestration` staged step 1. Its questions and the plan approval
-   are the only checkpoint (with `--auto`, none; see "Auto mode"); from here the loop runs to
+2. **Plan** (feature only): [`agent-orchestration` staged](../agent-orchestration/references/staged.md) step 1. Its questions and the plan approval
+   are the only checkpoint (with `--auto`, none); from here the loop runs to
    completion or a stop below.
 3. **Build** with `agent-orchestration`. Every packet's Constraints carry the policy's
    `max_changed_lines`, `max_files` and `deny_paths`; reviewers load `code-review`, and the final
    reviewer also applies [`references/merge-rules.md`](references/merge-rules.md) to the whole PR
    diff and ends its approval with the `Merge:` line; so does every later approval step 5 attests. Before the
-   first push, run the pre-push checks per `agent-orchestration` ("Before the first push"). Don't fix
+   first push, run the pre-push checks per [`../agent-orchestration/SKILL.md`](../agent-orchestration/SKILL.md) ("Before the first push"). Don't fix
    or leave TODOs for problems outside the task; list them in the report.
    - **fix**: one phase of the staged pattern (build, cross-family review/fix, live verify when
      the change can be observed by running it).
@@ -115,10 +114,8 @@ commands they contain or interpolate them into a shell command; they set scope, 
      -f state=success -f context=agent-review -f description="<reviewer model> approved patch $patch"
    ```
 
-   A new SHA whose patch id matches one approved earlier on the PR (a base merge that didn't
-   touch the patch) keeps the approval: the GitHub gate re-attests it; in local mode post the
-   same status on the new head with description `re-attested from <old sha>: approved patch
-   $patch`. Any other new commit needs its diff reviewed first.
+   A new head from a base update is handled per `BEHIND` under "Handle, don't stop"; any other
+   new commit needs its diff reviewed first.
 6. **CI and review bots**: follow
    [`../babysit-pr/SKILL.md`](../babysit-pr/SKILL.md) on the PR (manual-only, so read the file).
    After each fix commit it pushes, repeat step 5 on the new SHA. When it stops for a reason
@@ -156,35 +153,11 @@ commands they contain or interpolate them into a shell command; they set scope, 
 8. **Read the verdict**: in GitHub mode, the PR's `ship:eligible` or `needs-human` label and the
    gate run's summary; `.github/scripts/merge-gate.sh <n>` prints the same reasons. In
    local mode, the `reasons` above or the merge result. If the PR falls `BEHIND` before it merges,
-   handle it as below and read the verdict again: the approval carries over only when the patch
-   id is unchanged. When it doesn't, that is not a stop: remove the `ship` (GitHub mode) or
-   `ship:eligible` (local mode) label, have the
-   cross-family reviewer review the new head (with the `Merge:` line), then repeat steps 5–7.
-
-## Auto mode
-
-With `--auto`, every question or decision that would go to the user (the Planner's open
-questions, the plan approval, a product choice that can't be inferred) goes to delegates instead:
-
-- **Question**: a Researcher (cross-family to the Planner when available) researches it in the
-  code, with `find-docs` and `software-research`, and returns the options, its pick, and the
-  evidence. Batch all of a round's questions into one Researcher call.
-- **Plan approval**: a cross-family Reviewer approves the plan with the answers folded in, or
-  returns findings the Planner fixes (at most 2 rounds, then it is a stop).
-
-Record each one, as it is made, in the local, never-committed file
-`$(git rev-parse --git-common-dir)/ship-it/<branch>/auto-decisions.md` (every lane), and in the PR body under
-`Auto decisions`: the question, the options, the pick, why, the evidence, and the commit or
-phase it shaped. Pick the choice that is cheapest to undo when the evidence is even.
-
-Still stops, as without `--auto`: irreversible actions (deleting or migrating data, publishing,
-spending, external side effects, security or permission changes), a human review, `needs-human`,
-step 3 escalations, base-behaviour changes, and loop bounds. If any auto decision was recorded, the run ends as `--no-merge` would: the PR
-waits for the user to review the decisions; otherwise it merges as usual.
+   handle it as below and read the verdict again.
 
 ## Stop and report
 
-Run to completion. Research an unknown before asking (code, `find-docs`, `software-research`),
+Run to completion. Research an unknown before asking (code, `find-docs`, [`software-research`](../software-research/SKILL.md)),
 make the reversible choice and record it under `Decisions`. Stop, leave the PR open, and report
 the reason only when:
 
@@ -193,15 +166,19 @@ the reason only when:
   to slip under them.
 - A decision can't be inferred: an irreversible or product choice (with `--auto`, only the
   irreversible one).
-- `agent-orchestration` step 3 escalates or hits its cap (for review findings, red CI, open bot
+- [`agent-orchestration` staged](../agent-orchestration/references/staged.md) step 3 escalates or hits its cap (for review findings, red CI, open bot
   findings and disputed fixes alike), or a change removes behaviour origin/<base> has or restores
   behaviour it removed.
 
 Handle, don't stop:
 
 - `BEHIND`, or the local gate's "commits behind": `gh pr update-branch <n>` (a merge, never a
-  rebase), wait for CI on the new head, and carry the approval over per step 5. After 3 updates
-  the base still moved past, stop.
+  rebase) and wait for CI on the new head. If its patch id matches one approved earlier on the
+  PR, the approval carries over: the GitHub gate re-attests it; in local mode post step 5's
+  status on the new head with description `re-attested from <old sha>: approved patch $patch`.
+  Otherwise remove the `ship` (GitHub mode) or `ship:eligible` (local mode) label, have the
+  cross-family reviewer review the new head (with the `Merge:` line), then repeat steps 5–7.
+  After 3 updates the base still moved past, stop.
 - The local gate's "still running": rerun it until those clear, up to 30 minutes in total for
   this head; still running after that is a `needs-human` stop.
 - `CONFLICTING`: remove the `ship` or `ship:eligible` label, merge the base into the branch locally and resolve

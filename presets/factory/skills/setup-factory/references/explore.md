@@ -110,3 +110,5 @@ interview instead of asking now.
 
 Fill the profile's `Repo` section, including `Open gaps`: each unknown and contradiction with its
 sources, minus any already resolved in the `Interview` section. Phase 2 reads them from there.
+Done when every `Repo` field in profile.md has a value with its source, `none`, `not applicable`,
+or an `Open gaps` entry.
