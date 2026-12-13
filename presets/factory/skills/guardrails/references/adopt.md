@@ -1,11 +1,16 @@
 # Adopt
 
-One tool, one gate, one confirmed diff. Every adopted gate meets the contract below; the tool's
-reference gives the commands.
+One tool, one gate, one confirmed diff. Every adopted gate meets the contract below; the
+commands come from the reference's verified section for the tool, else from the tool's current
+docs, cited ([Invocation](../SKILL.md#invocation)). "The reference" below is the tool's category
+reference, or those docs when the category has none.
 
 ## Contract
 
-- **Pinned version**: an exact version in the manifest and the lockfile, never a range.
+- **Pinned version**: an exact version in the manifest and the lockfile, never a range. A tool
+  with no manifest entry is pinned where it is invoked: the exact version in the CI command
+  (`go run <module>@v<x.y.z>`, never `@latest`), or the toolchain version the repo already pins
+  for one that ships with it (a compiler lint, `go vet`).
 - **Config** in the repo, in the tool's own file.
 - **Baseline**: existing findings go into the tool's native baseline or suppression file, so the
   gate fails only on new ones. Never a count-only ratchet: removing one finding and adding
@@ -22,7 +27,9 @@ reference gives the commands.
 ## Steps
 
 1. **Preconditions**: `git status --porcelain --untracked-files=no` is empty (else stop: the
-   diff must hold only this change); the tool has a [reference](../SKILL.md#invocation); the
+   diff must hold only this change); the tool's source of commands is settled per
+   [Invocation](../SKILL.md#invocation): a verified section, or its current docs fetched and
+   cited now, the adoption marked `unverified` (docs unreachable: stop); the
    profile's `Guardrails` line for it, if any, is reconciled with the tree first: the config and
    baseline files it names are in `HEAD` (`git cat-file -e HEAD:<file>`): `pending` becomes
    `adopted at <short SHA>`, then report the line and stop, unless the user asked to re-baseline
@@ -35,7 +42,20 @@ reference gives the commands.
    the repo's own tree is untouched until step 9.
 4. **Install pinned and configure**, per the reference. The version is the latest stable one
    the package registry reports now, named to the user; never one from memory.
-5. **Baseline** the existing findings with the tool's native command. Ask who owns the baseline
+
+   A tool without a verified section is not installed or run before the user confirms it. Stop
+   and show: the package name, its registry page URL, the exact version, the exact install
+   command and the docs cited for it; wait for a yes (no: remove the worktree, record nothing).
+   That install runs with lifecycle scripts off where the package manager has a flag for it:
+   `--ignore-scripts` on `npm install`, `pnpm add`, `yarn add` and `bun add`; `pip install
+   --only-binary :all:` ("Do not use source packages", so no `setup.py` runs). Flags as each
+   `--help` lists them (npm 12.2.3, pnpm 12.18.0, yarn 1.22.22, bun 1.4.5, pip 26.2.2, read
+   2026-12-13); their effect on a package with an install script was not run here: unverified.
+   Any other package manager: its current docs, cited, or say that scripts were not disabled.
+   A tool that does not work without its install script: report it and ask before rerunning
+   with scripts on.
+5. **Baseline** the existing findings with the tool's native command, or the identity list of
+   the [contract](#contract) when it has none. Ask who owns the baseline
    (who decides when an entry may be added); false positives go to config, not the baseline.
 6. **Negative control**, in the scratch worktree, each command and exit code recorded:
    1. the gate command on the baselined tree exits 0;
@@ -71,7 +91,8 @@ reference gives the commands.
 
 ## Legacy APIs
 
-Not implemented; the next ecosystems. The user names the legacy pattern, never the model, and the
+No category reference yet: adopted per the contract with each tool's current docs, unverified
+([Invocation](../SKILL.md#invocation)). The user names the legacy pattern, never the model, and the
 rule kind follows from what it is:
 
 | Kind | When | Tools |
@@ -89,6 +110,7 @@ follows the contract above for the gate only; what to test and how comes from
 `testing-best-practices` ([Rules](../SKILL.md#rules)). No scheduled run generates property tests.
 
 For property tests and fuzzing that is its "Property tests and fuzzing" section. Guardrails has no
-fuzz reference yet, so `guardrails adopt <fuzzer>` stops as for any tool without one
-([Invocation](../SKILL.md#invocation)). A future one departs from this contract: no baseline (a
+fuzz reference yet, so `guardrails adopt <fuzzer>` follows the fuzzer's current docs, unverified
+([Invocation](../SKILL.md#invocation)), and departs from this contract in two ways: no baseline (a
 crash found at adoption is fixed or adoption stops), and the per-PR gate replays the corpus only.
+Its negative control is a seeded crashing input the replay must fail on.

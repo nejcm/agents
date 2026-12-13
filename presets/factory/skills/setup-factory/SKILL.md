@@ -71,9 +71,14 @@ your reply.
    `Enforcement` checks that run as a local script only or in a CI job not known to be required,
    and its `Feature workflow` (the chain found, or the missing step), as suggestions the user can add to their agent config (nothing is written
    outside `.factory/` and no tool is installed). For the `Enforcement` gaps and `Prose to convert` rules, point to `guardrails audit` (the full
-   read-only checklist) and `guardrails adopt <tool>` (one tool per confirmed diff); a gap a tool in guardrails' table covers
-   for this `Stack` names it (dead code with none in JS/TS: `guardrails adopt knip`), any other gap
-   is named without a tool. Then offer to schedule recurring work, saying that the automations that
+   read-only checklist) and `guardrails adopt <tool>` (one tool per confirmed diff).
+   A dead-code gap names one tool per language in `Stack`, as `guardrails adopt <tool>`:
+   - JS/TS: `guardrails adopt knip`, the verified one.
+   - Any other language: a tool picked per guardrails'
+     [dead-code tools](../guardrails/references/dead-code.md#choosing-a-tool) (examples; check
+     its current docs, prefer a better one if it exists), with its docs link, marked unverified.
+
+   Any other gap is named without a tool. Then offer to schedule recurring work, saying that the automations that
    read the verify skill (`issue-pipeline`, `new-error-triage`, `maintain-verification`)
    stay unavailable until the user commits it to the default branch; this skill never commits. On yes, load `automate-factory` by path (see
    loading other skills) and follow it from its first step; it reads the profile just written.

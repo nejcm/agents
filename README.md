@@ -132,7 +132,8 @@ ulis install --global --source . --preset react-web --yes
   recorded at setup
 - `guardrails` — audits which rules the repo enforces with tools rather than prose (read-only),
   and adopts one enforcement tool per confirmed diff with a pinned version, a native baseline, a
-  negative control and an advisory CI step (first tool: knip)
+  negative control and an advisory CI step (dead code in any language; knip for JS/TS is the
+  verified tool)
 
 Its skills only run when invoked explicitly.
 
