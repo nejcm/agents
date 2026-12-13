@@ -34,7 +34,7 @@ Do these steps in order:
    {{verify}} and make them pass. Fix the code, not the tests: never skip, weaken or delete a test, or
    hard-code values to make one pass. If a test is wrong, fix it and say why in the PR body.
 6. Verify the change on the real surface it affects (CLI, API, UI). If the repo has a verification
-   skill (`.agents/skills/verify-*/` or `.claude/skills/*verif*/`), use it. Note what you ran
+   skill (`{.agents,.claude,.cursor}/skills/verify-*/`), use it. Note what you ran
    and the result for the PR body: the command and its output, not just "it works". If you could not
    verify beyond the tests, say so there.
 7. Review. Get an independent review of the diff from a model of a different family than yours. Give

@@ -27,7 +27,7 @@ Steps:
    diff against the ticket; fix only the findings you confirm against the code. If no such reviewer is
    available, say so and set `reviewed` to `false` in the merge file.
 5. Verify on the real surface (CLI, API, UI). If the repo has a verification skill
-   (`.agents/skills/verify-*/`, or `.claude/skills/verify-*/`), follow it; you may start the app on the
+   (`{.agents,.claude,.cursor}/skills/verify-*/`), follow it; you may start the app on the
    `TENDER_PORT_*` ports, present only when the repo's type declares `needs`. For the PR body, note
    what you ran and what you saw: the command and its output, not "it works". If you could not verify beyond the tests, say so. A failure
    goes back to step 3, then 4 for the fix.
