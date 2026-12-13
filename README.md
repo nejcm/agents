@@ -96,7 +96,7 @@ ulis install --global --source . --preset react-web --yes
 
 ## Factory preset
 
-[`presets/factory/`](./presets/factory/) bundles four skills and pstack's verification skills:
+[`presets/factory/`](./presets/factory/) bundles five skills and pstack's verification skills:
 
 - `setup-factory` — explores a repo, interviews only for gaps, runs the app for real, generates a
   verify skill, and writes `.factory/profile.md` in that repo
@@ -130,6 +130,9 @@ ulis install --global --source . --preset react-web --yes
 - `fix-issues` — triages, reproduces, fixes and verifies tracker issues in a staged pipeline;
   writes tickets, comments and status back to GitHub, or to any tracker through a CLI or MCP tool
   recorded at setup
+- `guardrails` — audits which rules the repo enforces with tools rather than prose (read-only),
+  and adopts one enforcement tool per confirmed diff with a pinned version, a native baseline, a
+  negative control and an advisory CI step (first tool: knip)
 
 Its skills only run when invoked explicitly.
 

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Guardrails"
+  short_description: "Audit a repo's deterministic checks and adopt one enforcement tool at a time"
+policy:
+  allow_implicit_invocation: false
