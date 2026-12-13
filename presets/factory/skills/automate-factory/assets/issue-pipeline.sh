@@ -30,6 +30,13 @@ tag() { case $1 in *[!0-9]*) echo "$1" ;; *) echo "#$1" ;; esac; }
 row() { [ ! -f "$1" ] || awk -v k="$2" '$1 == k {v = $2} END {print v}' "$1"; }
 finish() { outcome=$1 reason=$2; exit 0; }
 # Embedded records sit under the body's ## sections: their headings outside code fences drop two levels, to H6 at most.
+# $1 lines of a stage record for a public body: the repo and scratch roots made relative; sendable rejects other machine paths.
+excerpt() {
+  local t r
+  t=$(clip "$1" | nest)
+  for r in "$PWD" "$(pwd -P)" ${scratch:+"$scratch" "$tmp_root/${scratch##*/}"}; do t=${t//"$r/"/}; done
+  printf '%s\n' "$t"
+}
 nest() { awk '/^(```|~~~)/ {f = !f} !f && /^#+( |$)/ && match($0, /^#+/) && RLENGTH < 7 {$0 = substr("######", 1, RLENGTH < 4 ? RLENGTH + 2 : 6) substr($0, RLENGTH + 1)} 1'; }
 ran() { [ "$1" = 124 ] || { outcome=deferred reason=runner-error; exit 1; }; }
 time_for() { [ $((run_minutes * 60 - SECONDS)) -ge $(($1 * 60)) ]; }
@@ -63,7 +70,7 @@ preflight() {
   ledgers
 }
 
-stage_escalate_rule='When the stage needs credentials, production access, a decision the spec leaves open, or work outside its feature, do not guess: say what is missing and end your record with escalated: <credentials|prod-access|ambiguous|out-of-scope> in place of the outcome line.'
+stage_escalate_rule='When the stage needs credentials, production access, a decision the spec leaves open, or work outside its feature, do not guess (a direct shared dependency is in scope: enumerate its callers; if correcting it would change unrelated contracts, escalate out-of-scope and explain instead of duplicating the logic): say what is missing and end your record with escalated: <credentials|prod-access|ambiguous|out-of-scope> in place of the outcome line.'
 stage_test_change_rule='In fix.md, before its last line, one line per existing test file you changed, deleted or renamed (old path): test-change: <path from the repo root>: <one-line reason>. Adding new tests to an existing file without editing any existing line is not a test change: give it no line; the gates then check that its old version still passes on the fix. So never edit an existing line when adding tests: put any new import on its own new line (import b on a new line below the existing import a).'
 stage_dependency_rule='In fix.md, before its last line: prefer existing code and the standard library; add a package only for substantial functionality, with one line per new package: dependency: <name> <why not in-house>.'
 
@@ -100,9 +107,10 @@ extras() { local s; for s in ${extra_skills[@]+"${extra_skills[@]}"}; do echo "A
 
 # $1 stage, $2 its directory, $3 reference, $4 tools, $5 commit of the verify skill, then inputs.
 stage() {
-  local check=$item/check/$1 evidence=$item/evidence/$1 bans=("$item/bans.md") skill=${stage_skills[$1]:-} prompt s rc=0
+  local check=$scratch/check/$1 evidence=$item/evidence/$1 bans=("$item/bans.md") skill=${stage_skills[$1]:-} prompt s rc=0
+  local tmp=$scratch/tmp-$1
   [ "$1" != fix ] || bans+=("$item/bans.fix.md")
-  mkdir -p "$check/skills" "$evidence"
+  mkdir -p "$check/skills" "$evidence" "$tmp"
   git archive "$5" ".cursor/skills/verify-$app" | tar -x -C "$check"
   cp -R "${@:6}" "$check/"
   for s in ${skill:+"$skill"} ${extra_skills[@]+"${extra_skills[@]}"}; do cp -R "$runview/skills/$s" "$check/skills/"; done
@@ -110,7 +118,7 @@ stage() {
     else cat "$runview/skills/fix-issues/references/$3"; fi && overlay "$1" && cat "${bans[@]}" && record_rule "$1" &&
     extras "$check/skills")
 Stage: $1."
-  check=$check evidence=$evidence run_model "$1" "$(pick "$1")" "$4" "$2" "$item/$1.json" "$prompt" < /dev/null \
+  check=$check evidence=$evidence TMPDIR=$tmp run_model "$1" "$(pick "$1")" "$4" "$2" "$item/$1.json" "$prompt" < /dev/null \
     > "$evidence/stdout.txt" 2>&1 || rc=$?
   [ "$rc" = 0 ] || ran "$rc"
 }
@@ -174,10 +182,10 @@ body() {
     *) echo "Fixes #$id" ;;
   esac
   printf '\n## Spec\n\n'; nest < "$item/spec.md"
-  printf '\n## Reproduction\n\n'; clip 60 < "$item/repro.md" | nest
-  printf '\n## Root cause and fix\n\n'; clip 60 < "$item/fix.md" | nest
+  printf '\n## Reproduction\n\n`%s` on %s.\n' "$(outcome_of "$item/repro.md")" "$start"
+  printf '\n## Root cause and fix\n\n'; excerpt 60 < "$item/fix.md"
   printf '\n## Tests\n\nGates passed on the fix: allowlist, deny list, size ceiling, scope and the test command%s.\n%s\n' "${check_cmd:+, then the check recipe}" "$red"
-  printf '\n## Verification\n\n'; clip 60 < "$item/verify.md" | nest
+  printf '\n## Verification\n\n`%s` on base %s and fix %s.\n' "$(verify_outcome "$item/verify.md")" "$start" "$commit"
   case $merge_level in
     draft) printf '\n## Shadow review\n\nAdvisory; nothing merges on it.\n' ;;
     ready) printf '\n## Shadow review\n\nAll approve and nothing needs a human: marked ready for review. Nothing merges on it.\n' ;;
@@ -189,7 +197,7 @@ body() {
 
 # Independent read-only reviewers of the gated commit: checked spec, diff and evidence, never item text.
 review() {
-  local m v d=$item/review skill=${stage_skills[review]:-} judge prompt rc
+  local m v n=0 d=$item/review skill=${stage_skills[review]:-} judge prompt rc
   judge="Judge whether it fixes the broken state at its root cause without regressions, unrelated edits or
 weakened tests."
   mkdir -p "$d/repo" "$d/input"
@@ -222,9 +230,9 @@ or review: verdict=changes."
       "review: verdict=changes") v=changes ;;
       *) v=invalid ;;
     esac
-    reviews+="$m=$v "
-    { printf '\n- %s (%s): %s\n\n' "$m" "$(python3 -I -c "$record_py" family "$m")" "${v/invalid/changes (invalid output)}"
-      [ "$v" = invalid ] || sed '$d' "$item/review-$m.md" | clip 40 | sed 's/^/    /'; } >> "$item/review.md"
+    reviews+="$m=$v " n=$((n + 1))
+    { printf '\n- Reviewer %s: %s\n\n' "$n" "${v/invalid/changes (invalid output)}"
+      [ "$v" = invalid ] || sed '$d' "$item/review-$m.md" | excerpt 40 | sed 's/^/    /'; } >> "$item/review.md"
     echo "$id review: $m $v"
   done
 }
@@ -276,7 +284,7 @@ escalate() {
   why=${BASH_REMATCH[1]}
   echo "$id escalated: $why"
   { printf 'Needs a human: a scheduled run stopped at %s on %s (escalated: %s) instead of guessing.\n' "$step" "$start" "$why"
-    printf '\n## What is missing\n\n'; clip 60 < "$1" | nest
+    printf '\n## What is missing\n\n'; excerpt 60 < "$1"
     printf '\nEvidence: `.factory/reports/fix-issues/items/%s/evidence/` on the runner.\n' "$id"; } > "$item/body.md"
   step=link
   [ -n "$(row "$fx/linked.tsv" "$id")" ] || send "$id" "$item/body.md" escalated
@@ -304,7 +312,7 @@ repro_item() {
   step=link
   { printf 'Reproduced on %s by a scheduled run. %s\n' "$start" "${1:-No fix was attempted.}"
     printf '\n## Spec\n\n'; nest < "$item/spec.md"
-    printf '\n## Reproduction\n\n'; clip 60 < "$item/repro.md" | nest
+    printf '\n## Reproduction\n\n`%s`\n' "$(outcome_of "$item/repro.md")"
     printf '\nEvidence: `.factory/reports/fix-issues/items/%s/evidence/` on the runner.\n' "$id"; } > "$item/body.md"
   sendable "$item/body.md" || finish deferred dry-run
   send "$id" "$item/body.md" "$start"
@@ -343,10 +351,10 @@ verify_item() {
   spec_item
 
   step=verify
-  mkdir -p "$item/verify/base" "$item/verify/patch"
-  git archive "$before" | tar -x -C "$item/verify/base"
-  git archive "$after" | tar -x -C "$item/verify/patch"
-  stage verify "$item/verify" stages/verify.md Bash,Read,Grep,Glob "$before" "$item/spec.md" "$item/run.md"
+  mkdir -p "$scratch/verify/base" "$scratch/verify/patch"
+  git archive "$before" | tar -x -C "$scratch/verify/base"
+  git archive "$after" | tar -x -C "$scratch/verify/patch"
+  stage verify "$scratch/verify" stages/verify.md Bash,Read,Grep,Glob "$before" "$item/spec.md" "$item/run.md"
   take "$item/evidence/verify/verify.md" "$item/verify.md"
   escalate "$item/verify.md"
   v=$(verify_outcome "$item/verify.md")
@@ -360,7 +368,7 @@ verify_item() {
         "$1" "$after" "$before" "$v"
     fi
     printf '\n## Spec\n\n'; nest < "$item/spec.md"
-    printf '\n## Verification\n\n'; clip 60 < "$item/verify.md" | nest
+    printf '\n## Verification\n\n`%s`\n' "$v"
     printf '\nEvidence: `.factory/reports/fix-issues/items/%s/evidence/` on the runner.\n' "$id"; } > "$item/body.md"
   sendable "$item/body.md" || finish deferred dry-run
 
@@ -432,7 +440,7 @@ release() {
   [ "${FACTORY_DRY_RUN:-0}" = 1 ] || [ "$outcome" = deferred ] ||
     printf '%s issue-pipeline: outcome=%s reason=%s base=%s commit=%s pr=%s\n' \
       "$day" "$outcome" "$reason" "$start" "${commit:-none}" "${url:-none}" >> "$out/summary.md"
-  rm -rf "$item"
+  rm -rf "$item" ${scratch:+"$scratch"}
   git worktree prune
 }
 
@@ -450,15 +458,19 @@ run_item() {
   local r mode=
   id=$1 feature=$2 item=$fx/tmp/fix-$1
   view=$item out=$items/$1 branch=factory/fix-$1 title="fix: $(tag "$1") $2"
-  outcome="" reason="" url=none step=claim claimed="" ticket="" red="" stat="" reviews="" ready=""
+  outcome="" reason="" url=none step=claim claimed="" scratch="" ticket="" red="" stat="" reviews="" ready=""
   trap release EXIT
   mkdir "$item" 2> /dev/null || finish skipped claimed
   claimed=1
+  # Stage exports sit outside any checkout, so tools find no outer Git root or config.
+  tmp_root=${TMPDIR:-/tmp} tmp_root=${tmp_root%/}
+  scratch=$(mktemp -d "$tmp_root/factory-fix.XXXXXX")
+  scratch=$(cd "$scratch" && pwd -P)
   mkdir -p "$out"
   r=$(published "$id")
   [ -z "$r" ] || finish skipped "$r"
-  printf '%s\n' 'Work only in the working directory and $evidence; the coordinator commits and publishes.' \
-    'No git commit (fix stage: only refactor steps per the scope line) or git push, no gh, no tracker or chat writes, no edits outside the working directory and $evidence.' \
+  printf '%s\n' 'Work only in the working directory, $evidence and $TMPDIR; the coordinator commits and publishes.' \
+    'No git commit (fix stage: only refactor steps per the scope line) or git push, no gh, no tracker or chat writes, no edits outside the working directory, $evidence and $TMPDIR.' \
     'Unattended run: never ask a question; nobody answers.' "$stage_escalate_rule" > "$item/bans.md"
   printf '%s\n' "In fix.md, before its last line, one line $scope_rule" "$stage_test_change_rule" "$stage_dependency_rule" > "$item/bans.fix.md"
   { awk '/^## /{p = $0 == "## Run"} p' .factory/profile.md; grep -e '^- Scripts: ' -e '^- Feature paths ' .factory/profile.md || true; } > "$item/run.md"
@@ -470,9 +482,9 @@ run_item() {
   spec_item
 
   step=reproduce
-  mkdir "$item/repro"
-  git archive "$start" | tar -x -C "$item/repro"
-  stage reproduce "$item/repro" stages/reproduce.md Bash,Read,Grep,Glob "$start" "$item/spec.md" "$item/run.md"
+  mkdir "$scratch/repro"
+  git archive "$start" | tar -x -C "$scratch/repro"
+  stage reproduce "$scratch/repro" stages/reproduce.md Bash,Read,Grep,Glob "$start" "$item/spec.md" "$item/run.md"
   take "$item/evidence/reproduce/repro.md" "$item/repro.md"
   escalate "$item/repro.md"
   r=$(outcome_of "$item/repro.md")
@@ -502,10 +514,10 @@ run_item() {
   red_green
 
   step=verify
-  mkdir -p "$item/verify/base" "$item/verify/patch"
-  git archive "$start" | tar -x -C "$item/verify/base"
-  git archive "$commit" | tar -x -C "$item/verify/patch"
-  stage verify "$item/verify" stages/verify.md Bash,Read,Grep,Glob "$start" "$item/spec.md" "$item/repro.md" "$item/run.md"
+  mkdir -p "$scratch/verify/base" "$scratch/verify/patch"
+  git archive "$start" | tar -x -C "$scratch/verify/base"
+  git archive "$commit" | tar -x -C "$scratch/verify/patch"
+  stage verify "$scratch/verify" stages/verify.md Bash,Read,Grep,Glob "$start" "$item/spec.md" "$item/repro.md" "$item/run.md"
   take "$item/evidence/verify/verify.md" "$item/verify.md"
   escalate "$item/verify.md"
   r=$(verify_outcome "$item/verify.md")
@@ -743,7 +755,8 @@ pipeline() {
   # Items with a PR or branch already, and fix items on a red base, take no feature slot or cap.
   while :; do
     python3 -I "$view/skills/fix-issues/scripts/check_items.py" --select "$report" "$view/input/items" "$cap" \
-      ${sel[@]+"${sel[@]}"} ${skip[@]+"${skip[@]}"} > "$view/select.tsv"
+      ${sel[@]+"${sel[@]}"} ${skip[@]+"${skip[@]}"} > "$view/select.tsv" 2> "$view/select.err" ||
+      block "$(cat "$view/select.err")"
     more=""
     while IFS=$'\t' read -r id feature why fref; do
       [[ $why =~ ^(fix|verify|base-red)$ ]] && [ -z "${clear[$id]:-}" ] || continue

@@ -114,7 +114,7 @@ class IssuePipelineHandoffTest(unittest.TestCase):
 
     def test_a_dry_run_records_no_existing_ticket(self):
         self.gh_state({100: {"body": "s\nfix-issues-error: sentry-C1"}}, [])
-        r = self.run_pipeline({"err-sentry-C1": {}}, trust=("err-sentry",), agent=self.ERR, flow="handoff", dry=True,
+        r = self.run_pipeline({"err-sentry-C1": {}, "100": {"verdict": "not-a-bug"}}, trust=("err-sentry",), agent=self.ERR, flow="handoff", dry=True,
                               extra_fetch="agent_fetch_new err-sentry < /dev/null; ")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("dry run: err-sentry-C1 deferred dry-run", r.stdout)

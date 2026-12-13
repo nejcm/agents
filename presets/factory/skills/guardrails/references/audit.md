@@ -41,8 +41,8 @@ place through evals.
    - Type systems, illegal states unrepresentable, refinement types
    - Refactoring, deep modules, clear module boundaries
    - Codemods for repo-wide changes, with tools that edit the syntax tree, not find-and-replace
-   - Dead code and legacy APIs deleted, so agents cannot copy the wrong pattern (tools per
-     language: [dead-code.md](dead-code.md#choosing-a-tool))
+   - Dead code and legacy APIs deleted, so agents cannot copy the wrong pattern (report the
+     per-language rows from [dead-code.md](dead-code.md#detect-the-stack) before recommending a tool)
 2. **Static analysis** (catches problems before anything runs)
    - Type checking, custom lint rules, formatters
    - Architecture and import-boundary checks, dependency rules

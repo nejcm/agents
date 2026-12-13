@@ -49,7 +49,8 @@ If `.factory/profile.md` exists, read it first and update it in place. Re-explor
 changed since each section's date (`git log --since=<date> --stat`, changed manifests and CI
 files), ask only new gaps or new contradictions, and bump the date of each section you rewrite.
 Never drop a recorded answer silently: a fact that changed is replaced and the old value named in
-your reply.
+your reply. A verify skill whose helpers find the root with `git rev-parse --show-toplevel` or
+take no root override is regenerated in phase 4.
 
 ## Phases
 

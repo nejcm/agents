@@ -55,8 +55,12 @@ results reach it only as projected enum lines, and the user reads the reports an
 1. **Freeze** before any fetch, each value checked by the regex shown and never taken from stage
    output:
    - `repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)`, `^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`
-   - `remote_url`: `git remote get-url --push <name>` of the remote whose push URL is `$repo` on
-     github.com (`git remote -v`); fetches and pushes use this URL, never a remote name
+   - `remote_url`: `git remote get-url --push <name>`, which applies `pushurl` and `insteadOf`
+     rewrites, of the remote whose effective push URL is `$repo` on github.com
+     (`https://github.com/$repo`, `git@github.com:$repo` or `ssh://git@github.com/$repo`, `.git`
+     optional); fetches and pushes use this URL, never a remote name. No match: stop and show the
+     configured and effective URLs; never trust the raw `url`. Only a test harness may map `$repo` to
+     a local destination, given explicitly by the user; accept exactly that path and record it in the report
    - `base=$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name)`, then
      `git fetch "$remote_url" "$base"` and `base_sha=$(git rev-parse FETCH_HEAD)`
    - `me=$(gh api user --jq .login)`
@@ -93,12 +97,13 @@ session's tools, permissions and context.
 
 ```bash
 item=$PWD/.factory/reports/fix-issues/tmp/fix-<id>  # absolute: the stage runs in $dir
-check=$item/check/<stage> evidence=$item/evidence/<stage>
-mkdir -p "$check" "$evidence"
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/factory-fix.XXXXXX") && scratch=$(cd "$scratch" && pwd -P)  # once per item
+check=$scratch/check/<stage> evidence=$item/evidence/<stage> tmp=$scratch/tmp-<stage>
+mkdir -p "$check" "$evidence" "$tmp"
 git archive "<baseline sha>" .cursor/skills/verify-<app> | tar -x -C "$check"
 cp <stage inputs> "$check/"
-printf '%s\n' 'Work only in the working directory and $evidence; the coordinator commits and publishes.' \
-  'No git commit or git push, no gh, no tracker or chat writes, no edits outside the working directory and $evidence.' \
+printf '%s\n' 'Work only in the working directory, $evidence and $TMPDIR; the coordinator commits and publishes.' \
+  'No git commit or git push, no gh, no tracker or chat writes, no edits outside the working directory, $evidence and $TMPDIR.' \
   'When going on would mean guessing, say what is missing above the last line and make it escalated: <reason> in place of the outcome line: credentials (a secret or account), prod-access (production data or systems), ambiguous (the spec leaves the right behaviour open) or out-of-scope (the fix reaches past the feature in the spec).' \
   > "$item/bans.md"
 prompt="$(cat <this skill's dir>/references/stages/<stage>.md "$item/bans.md"; echo "<the stage's record from Records>")
@@ -107,12 +112,15 @@ Stage: <stage>."
   ANTHROPIC_FEDERATION_RULE_ID ANTHROPIC_ORGANIZATION_ID ANTHROPIC_BASE_URL ANTHROPIC_CUSTOM_HEADERS \
   CLAUDE_CODE_USE_BEDROCK CLAUDE_CODE_USE_VERTEX CLAUDE_CODE_USE_FOUNDRY CLAUDE_CODE_USE_MANTLE \
   CLAUDE_CODE_USE_ANTHROPIC_AWS CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD
-cd "$dir" && check=$check evidence=$evidence timeout <stage minutes>m claude -p --model <model> \
+cd "$dir" && check=$check evidence=$evidence TMPDIR=$tmp timeout <stage minutes>m claude -p --model <model> \
   --effort <effort> --safe-mode --setting-sources '' --strict-mcp-config --no-session-persistence \
   --tools "<stage tools>" --allowedTools "<stage tools>" --max-turns <stage turns> \
   --permission-mode dontAsk "$prompt" < /dev/null)
 ```
 
+- **Exports**: reproduce and verify run in `git archive` exports under `$scratch`, never inside a
+  checkout, so tools and verify helpers find no outer Git root or config. Fix runs in its worktree
+  `$item/patch`. Every stage's `TMPDIR` is `$scratch/tmp-<stage>`, outside its working directory.
 - **Environment**: stages run in their directory under the user's normal `claude` subscription
   login. Isolation is the environment's job, recorded in the profile's `Environment`; see
   automate-factory [`safety.md`](../automate-factory/references/safety.md#lethal-trifecta-rule).
@@ -179,13 +187,17 @@ Work is keyed by the item ID, so a retry finds the same work:
   report it and stop. When that last line is tagged `issue-pipeline` and `linked.tsv` has no row
   for the item, report it and stop: the next scheduled run opens its PR and comments.
 - Release: `git -c core.hooksPath=/dev/null -c core.fsmonitor=false worktree remove --force "$item/patch"`,
-  then remove `$item`, after the report is written.
+  then remove `$item` and `$scratch`, after the report is written.
 
 ## Writes
 
 Only the coordinator writes, after showing the command and the file it sends and getting a yes.
 Destinations come from step 1 or the profile; bodies are files sent unchanged with `--body-file` or
-on stdin; titles are built from projected fields only.
+on stdin; titles are built from projected fields only. Paths, raw stage records and model or
+provider names stay local. Before any send, a body must pass
+`! grep -nF -e "$PWD/" -e "$(pwd -P)/" -e "$HOME/" <file>`, plus the scratch and any `$TMPDIR` other
+than `/tmp`; a hit is cut from the text or made repo-relative, never sent. Paths quoted from the
+issue itself may stay.
 
 - **Ticket**, into the tracker with a `ticket` `Write` line per
   [write back](references/triage.md#write-back), whose ticket dedupe replaces the marker search
@@ -207,7 +219,8 @@ on stdin; titles are built from projected fields only.
   `.factory/reports/fix-issues/pushed.tsv`.
 - **Draft PR**: when the profile's `Agent PR review` allows agent PRs. Body model-free:
   `Fixes #<id>` (or `Source item: <prefix>-<id>`), the tested `$before` and `$commit` SHAs, then
-  `spec.md` and the stages' `repro.md`, `fix.md` and `verify.md` concatenated. Update the
+  `spec.md`, the `repro:` and `verify:` outcome lines, and `fix.md` with the repo root cut from
+  its paths. Update the
   claimed PR with `gh pr edit <n> --repo "$repo" --body-file <file>`, else
   `gh pr create --repo "$repo" --draft --base "$base" --head factory/fix-<id> --title "fix: <#id or prefix-id> <feature>" --body-file <file>`.
 - **Comment**: at most one per item per run, the file built from the projected outcome, the

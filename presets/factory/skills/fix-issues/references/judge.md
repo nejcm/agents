@@ -10,9 +10,10 @@ For each item, in its section of the report (heading and last line per the stage
    say not found. Label facts and hypotheses.
 3. **Classify**: bug, performance, feature request, question or feedback. When bug versus
    feature is unclear, the verdict is `needs-info` with the one missing fact.
-4. **Dedupe** against `input/issues.json` and `input/context/`, never against the item itself, by
-   signature, area, trigger and symptom: confident duplicate, possibly related, or no match. A
-   long-closed match is a regression lead, not a duplicate. Between two new items, the earliest
+4. **Dedupe** against `input/issues.json` and `input/context/` (when present), never against the
+   item itself, by signature, area, trigger and symptom: confident duplicate, possibly related, or
+   no match. A long-closed match, or the commit or PR that introduced the bug, is a regression lead,
+   not a duplicate or related match. Between two new items, the earliest
    created is the original; only the later one is the `duplicate`.
 5. **Existing fix**: an open or merged PR in `input/prs.json`, or a commit in
    `input/commits.txt`, whose change plausibly fixes this; prefer a PR whose

@@ -96,7 +96,7 @@ class RunShTest(unittest.TestCase):
                   weekly="", models="", minutes="1", subs=(), check=""):
         with open(RUN_SH) as f:
             script = f.read()
-        for k, v in {"<base>": "main", "<owner/repo>": "o/r", "<turns>": "5", "<minutes>": minutes,
+        for k, v in {"<base>": "main", "<owner/repo>": "o/r", "<gh path>": f"{self.tmp.name}/bin/gh", "<turns>": "5", "<minutes>": minutes,
                      "<level>": level, "<remote url>": self.remote, "<test command>": "sh tests/a_test.sh", "<check command>": check,
                      "<path glob>": allow, "<weekly usd>": weekly}.items():
             script = script.replace(k, v)
@@ -166,6 +166,17 @@ class RunShTest(unittest.TestCase):
         creates = [c for c in self.gh_writes() if c.startswith("gh pr create")]
         self.assertEqual(len(creates), 1)
         self.assertIn("--draft", creates[0])
+
+    def test_a_gh_ahead_of_the_approved_one_on_path_blocks_every_gh_call(self):
+        shadow = f"{self.tmp.name}/shadow"
+        os.makedirs(shadow)
+        with open(f"{shadow}/gh", "w") as f:
+            f.write('#!/bin/sh\necho "shadow gh $*" >> "$LOG"\n')
+        os.chmod(f"{shadow}/gh", 0o755)
+        r = self.run_entry("draft-pr", extra={"PATH": shadow + os.pathsep + self.env["PATH"]})
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(f"gate: gh resolves to '{shadow}/gh', not the approved '{self.tmp.name}/bin/gh'", r.stderr)
+        self.assertEqual([c for c in self.calls() if "gh " in c], [])
 
     def test_check_recipe_gates_the_candidate_after_the_tests(self):
         r = self.run_entry("draft-pr", check="test -f src/w")

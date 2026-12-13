@@ -444,7 +444,12 @@ run_check() { cd "$1" && timeout "${minutes}m" sh -c "$check_cmd"; }
 tracked_state() { (export GIT_INDEX_FILE=$view/check.index && cd "$work" && git read-tree HEAD && git add -u && git write-tree); }
 block() { echo "gate: $*" >&2; printf '%s\n' "$*" >> "$gates_log"; gate_block=1; exit 1; }
 mkdir "$view/repo" "$view/input" "$view/skills"
-ref="<base>" repo="<owner/repo>"
+ref="<base>" repo="<owner/repo>" gh_path="<gh path>"
+# The captured job PATH can put another gh (e.g. /usr/bin's) ahead of the one the probe passed.
+gh_ok() { [[ $(type -P gh) == "$gh_path" ]] || block "gh resolves to '$(type -P gh)', not the approved '$gh_path'"; }
+# Also checked here in the main shell: a block inside a caller's $(...) only ends that subshell.
+gh_ok
+gh() { gh_ok; command gh "$@"; }
 max_turns="<turns>" minutes="<minutes>"
 level="<level>"
 # Empty: no weekly limit.
@@ -688,7 +693,7 @@ codex_run() {
     none) a+=(-s read-only --disable shell_tool) ;;
     read) a+=(-s read-only) ;;
     *) a+=(-s workspace-write -c sandbox_workspace_write.network_access=true
-      ${evidence:+--add-dir "$evidence"}) ;;
+      ${evidence:+--add-dir "$evidence" --add-dir "$TMPDIR"}) ;;
   esac
   [ "${m%@*}" = default ] || a+=(-m "${m%@*}")
   [[ $m != *@* ]] || a+=(-c "model_reasoning_effort=\"${m##*@}\"")
@@ -723,7 +728,7 @@ agent_run() {
     none | read) a+=(--mode ask)
       [ "$1" = read ] || deny='"Read(**)",'$deny
       mkdir -p .cursor && echo '{"permissions":{"allow":[],"deny":['"$deny"']}}' > .cursor/cli.json || return 1 ;;
-    *) a+=(--force --sandbox enabled ${evidence:+--add-dir "$evidence"}) ;;
+    *) a+=(--force --sandbox enabled ${evidence:+--add-dir "$evidence" --add-dir "$TMPDIR"}) ;;
   esac
   [ "$m" = default ] || a+=(--model "$m")
   rm -f "$4.txt"
@@ -990,6 +995,17 @@ clip() {
 }
 
 no_creds() { ! grep -qE "$creds_re"; }
+# The runner's own roots, logical and physical, stay on the runner; issue text may quote other machines' paths.
+no_paths() {
+  local t r p
+  t=$(cat)
+  for r in "$PWD" "$HOME" "${scratch:-}" "${TMPDIR:-}"; do
+    r=${r%/}
+    case $r in "" | /tmp | /var/tmp) continue ;; esac
+    p=$(cd "$r" 2> /dev/null && pwd -P) || p=$r
+    [[ $t != *"$r/"* && $t != *"$p/"* ]] || return 1
+  done
+}
 
 # Paths on stdin; prints those matching instructions or inside a skill dir (one with SKILL.md) at $1.
 instruction_paths() {
@@ -1009,6 +1025,7 @@ instruction_paths() {
 sendable() {
   [ "$(wc -c < "$1")" -le 65536 ] || block "body over GitHub's 65536 characters"
   no_creds < "$1" || block "credential-shaped text"
+  no_paths < "$1" || block "absolute machine path"
   [ "${FACTORY_DRY_RUN:-0}" != 1 ]
 }
 

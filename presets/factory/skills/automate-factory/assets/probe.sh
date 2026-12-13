@@ -20,11 +20,13 @@ at_least() {
   [ "$major" -gt "$2" ] || { [ "$major" -eq "$2" ] && [ "$minor" -ge "$3" ]; }
 }
 
-# $1 tool, $2 $3 minimum major and minor (- -: any), $4 hint; candidate paths on stdin, first pass wins.
+# $1 tool, $2 $3 minimum major and minor (- -: any), $4 hint, $5 "first": only the first candidate may pass;
+# candidate paths on stdin, first pass wins.
 check() {
-  first=""
+  first="" later=""
   while IFS= read -r p; do
     [ -x "$p" ] && [ ! -d "$p" ] || continue
+    if [ -n "$first" ] && [ "${5-}" = first ]; then later=${later:-$p}; continue; fi
     if v=$("$p" --version 2> /dev/null < /dev/null); then ran=1; else ran=""; fi
     v=$(printf '%s\n' "$v" | sed -n '1s/^[^0-9]*\([0-9][0-9]*\(\.[0-9][0-9]*\)*\).*/\1/p')
     [ -n "$first" ] || first=$p fv=${v:--} fran=$ran
@@ -34,7 +36,7 @@ check() {
     fi
   done
   if [ -n "$first" ] && [ -z "$fran" ]; then
-    printf '%s\tfail\t%s\t%s\t--version failed: %s\n' "$1" "$first" "$fv" "$4"
+    printf '%s\tfail\t%s\t%s\t--version failed: %s%s\n' "$1" "$first" "$fv" "$4" "${later:+; also on PATH: $later}"
   elif [ -n "$first" ]; then
     printf '%s\tfail\t%s\t%s\tneeds %s.%s or later: %s\n' "$1" "$first" "$fv" "$2" "$3" "$4"
   else
@@ -60,5 +62,5 @@ if ! js=$(on_path node | check node 18 3 "$(hint 'brew install node' 'distro nod
 fi
 printf '%s\n' "$js"
 on_path git | check git - - "$(hint "Homebrew's installer" 'distro git')" || rc=1
-on_path gh | check gh - - "$(hint 'brew install gh' 'distro gh (Arch: github-cli)')" || rc=1
+on_path gh | check gh - - "$(hint 'brew install gh' 'distro gh (Arch: github-cli)')" first || rc=1
 exit "$rc"

@@ -2,8 +2,11 @@
 
 Prove whether a change fixes the spec's symptom: the same check shows the broken state on `base/`
 and the expected state on `patch/`, same data and environment. The working directory holds both
-exports: run and observe in it, never edit. The stage prompt names the mode: this run's fix, or an
-existing fix.
+exports: run and observe in it, never edit. They have no Git root: give the verify skill's helpers
+the export (`pwd -P`) as the root and `$evidence` as the evidence dir; temporary files go under
+`$TMPDIR`. A helper that needs a Git root or takes no root: escalate `ambiguous` naming it, since
+the verify skill predates exports and needs regenerating. The stage prompt names the mode: this
+run's fix, or an existing fix.
 
 ## Inputs
 
@@ -25,16 +28,20 @@ independent; tear down with the verify skill's cleanup and confirm the evidence 
 2. On `patch/`: the check twice; the expected state both times, the same state value
    cross-checked.
 3. This run's fix only: the profile's test script and its `Check recipe` (without one, the lint
-   and typecheck scripts) pass on `patch/`.
+   and typecheck scripts) pass on `patch/`. A check that reports no files where `patch/` has them
+   fails.
 4. This run's fix only: each feature whose `Feature paths` match a changed file (one that differs
    between `base/` and `patch/`), and any other feature you find calls the changed code: its
-   journey once, expected state.
+   journey once, expected state. Sibling entry points that reach the root cause (another command,
+   API or caller of the same code): the same symptom checked on each, any remaining failure
+   recorded.
 
 A compile, unit test, code review or plausible diff alone is not a pass.
 
 ## Record
 
-Pass or fail per step, commands run and evidence paths. Its last line is the outcome:
+Pass or fail per step, commands run and evidence paths, naming trees `base/` and `patch/`, never
+a commit SHA (the coordinator records those). Its last line is the outcome:
 
 - `confirmed`: every step of the mode passed.
 - `insufficient`: broken on both; the change did not resolve the symptom.

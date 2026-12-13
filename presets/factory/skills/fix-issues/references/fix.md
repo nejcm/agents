@@ -42,7 +42,7 @@ commit=$(git -C "$item/patch" rev-parse HEAD)
 ## Verify
 
 A fresh verify stage, never the fix stage's session: [`stages/verify.md`](stages/verify.md) in
-mode this run's fix, with `$dir=$item/verify` holding `base/` and `patch/` exports of
+mode this run's fix, with `$dir=$scratch/verify` holding `base/` and `patch/` exports of
 `before=$(git merge-base "$base_sha" "$commit")` and `$commit`. Inputs in `$check`: `spec.md`,
 `repro.md`, `run.md`, and the verify skill of `before`.
 

@@ -50,6 +50,11 @@ class ProbeTest(unittest.TestCase):
         self.assertEqual((rc, got["python3"], got["bash"]),
                          (0, ["pass", f"{new}/python3", "3.12.1"], ["pass", f"{new}/bash", "5.2.37"]))
 
+    def test_a_passing_first_gh_wins_over_a_later_one(self):
+        a, b = self.dir("a", ALL), self.dir("b", {"gh": "gh version 2.70.0"})
+        rc, got = self.probe(a, b)
+        self.assertEqual((rc, got["gh"]), (0, ["pass", f"{a}/gh", "2.63.0"]))
+
     def test_the_extra_directory_is_tried_after_path(self):
         old = self.dir("old", {**ALL, "python3": "Python 3.10.14"})
         brew = self.dir("brew", {"python3": "Python 3.11.0"})
@@ -92,7 +97,10 @@ class ProbeTest(unittest.TestCase):
             self.assertTrue(row[3].startswith("--version failed: "), t)
         good = self.dir("good", ALL)
         rc, got = self.probe(broken, good)
-        self.assertEqual((rc, {row[1] for row in got.values()}), (0, {f"{good}/{t}" for t in ALL}))
+        gh = got.pop("gh")
+        self.assertEqual((rc, {row[1] for row in got.values()}), (1, {f"{good}/{t}" for t in ALL if t != "gh"}))
+        self.assertEqual(gh[:2], ["fail", f"{broken}/gh"])
+        self.assertTrue(gh[3].startswith("--version failed: ") and gh[3].endswith(f"; also on PATH: {good}/gh"), gh)
 
 
 if __name__ == "__main__":

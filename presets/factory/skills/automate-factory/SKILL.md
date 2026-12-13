@@ -23,7 +23,8 @@ Needs `.factory/profile.md` from `setup-factory`. Without it, say so and stop.
      factory-<repo>` exits 0, so systemd or launchd answers ([runners.md](references/runners.md#local-oncue-job)).
      The passing lines' paths are what the job uses, never a bare name that `PATH` could resolve
      to a candidate the probe skipped: `bash` is the job spec's `<bash>`, `node` or `bun` runs
-     `<oncue>`, and the `python3`, `git` and `gh` directories lead the captured job `PATH`.
+     `<oncue>`, and the `python3`, `git` and `gh` directories lead the captured job `PATH`. A failing
+     first `gh` fails its line even when a later one passes: fix or remove it, never switch to the later one.
    - Isolated analyze for local runners: Claude Code with the flags and no managed hooks, per
      [`references/runners.md`](references/runners.md#analyze-command).
    - Other CLIs: `codex`, `agy` and `agent` versions and logins (`codex login status`, `agy -p /usage`,
@@ -53,7 +54,9 @@ Needs `.factory/profile.md` from `setup-factory`. Without it, say so and stop.
      effort inside the pick, default `claude:default`, only the stages the entry and level run
      ([runners.md](references/runners.md#models)); none for `weekly-agent-analytics`. CLIs `claude`,
      `codex`, `agy` (Antigravity) and `agent` (Cursor; effort in the model ID), any stage. For
-     `issue-pipeline` reviewers, recommend one Claude plus one other-family pick. When a non-Claude
+     `issue-pipeline` reviewers, recommend one Claude plus one other-family pick, each a different
+     CLI or model than the `fix` pick (effort ignored); a reviewer that matches it is named as a
+     same-model review before confirmation. When a non-Claude
      pick is made, read [cli-mapping.md](references/cli-mapping.md), say its runs report no cost
      (the weekly budget counts only reported cost) and ask for its
      [confirmations](references/cli-mapping.md#confirmations). For an `agent:<model>` pick, tell
@@ -88,7 +91,8 @@ Needs `.factory/profile.md` from `setup-factory`. Without it, say so and stop.
    `.factory/automations/<entry>.edit.md` and the fixed values per [Write
    levels](references/runners.md#write-levels). For `issue-pipeline` at `draft-pr`, instead of the
    edit prompt: its `Spec prompt` to `.factory/automations/issue-pipeline.spec.md`, and
-   [`assets/issue-pipeline.sh`](assets/issue-pipeline.sh) inserted into the script after `publish`.
+   [`assets/issue-pipeline.sh`](assets/issue-pipeline.sh) inserted into the script on its own lines
+   directly before `confirm analyze "$(pick analyze)" read`.
    A stage skill per [runners.md](references/runners.md#stage-skills).
    Never write a `*.local.md` [overlay](references/runners.md#prompt-overlays). Fill each
    `<skill-path:<name>>` in the script's `skills` list with that skill's resolved directory, found by the lookup in
@@ -116,6 +120,8 @@ Needs `.factory/profile.md` from `setup-factory`. Without it, say so and stop.
    A stage skill needs its stage in the smoke run ([runners.md](references/runners.md#smoke-run)).
    A `watch` entry's dry run takes the latest matching event, ignoring window, cap and seen
    ledger; with none in 30 days it passes on `detect` alone and is recorded `active (unexercised)`.
+   With no scheduler backend answering, offer generate-only
+   ([runners.md](references/runners.md#smoke-run)).
 7. **Record** each entry in the profile's `Automations` section, one line per entry and per stage
    skill in the [template](../setup-factory/references/profile.md)'s shape.
 
@@ -142,7 +148,9 @@ full requirement. `local` is the oncue job.
 Read the `Automations` section first, re-check detected runners, and offer changes only to
 entries the user names or whose smoke run failed. After the factory skills were updated, every
 `active` entry counts as named: a runner generated from older skills reads their current
-references and can lose stage instructions. To change an entry:
+references and can lose stage instructions. A verify skill whose helpers find the root with
+`git rev-parse --show-toplevel` or take no root override fails in stage exports: regenerate it
+(setup-factory phase 4) first. To change an entry:
 
 1. Regenerate its files (step 5) into a scratch directory from the current profile, never
    writing `*.local.md`: the before copy.
@@ -191,7 +199,9 @@ delete its line from the `Automations` section; its files stay.
   has a run cap, `run_minutes` (default 240): no item starts without time for its stages, and the
   job spec's `timeout` is `run_minutes` plus 10; and an item cap, `cap` (default 3).
   Refactor, old-test and new-test runs and a revert's test runs also wait for time left in `run_minutes`. The
-  profile's per-week budget is `weekly_usd` (empty: no limit): before any model call, a run sums
+  profile's per-week budget is `weekly_usd` (empty: no limit), a rolling threshold on automation
+  spend, not a hard cap: attended runs are not counted, and a run that starts under it may finish
+  over it. Before its first model call, a run sums
   `cost_usd` over every `runs.jsonl` record started in the last 7 days (a missing cost counts as 0
   and is noted, as is a run with a call that reported no cost) and, at or over it, exits 0 with
   one `weekly budget reached` report line and no other write (a `FACTORY_CHECK_MODELS=1` run fails instead); a call that reported no cost adds

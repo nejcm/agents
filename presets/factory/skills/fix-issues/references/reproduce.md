@@ -1,7 +1,7 @@
 # Reproduce
 
 No confirmed reproduction, no fix. The stage runs [`stages/reproduce.md`](stages/reproduce.md)
-per [Dispatch](../SKILL.md#dispatch) in `$item/repro`, a `git archive "$base_sha"` export that is
+per [Dispatch](../SKILL.md#dispatch) in `$scratch/repro`, a `git archive "$base_sha"` export that is
 discarded afterwards. Inputs in `$check`: `spec.md`, `run.md`, and the verify skill of
 `$base_sha`.
 
@@ -30,7 +30,7 @@ another PR. Run code only from a commit someone with write access put in `$repo`
    Anything else, or a failed check: `blocked: untrusted fix artifact`. Unattended
    (`issue-pipeline`), the coordinator does this step with merged PRs and commits only.
 2. **Measure** in one fresh verify stage, [`stages/verify.md`](stages/verify.md) in mode existing
-   fix, with `$dir=$item/verify` holding `base/` and `patch/` exports of `before` and `after`.
+   fix, with `$dir=$scratch/verify` holding `base/` and `patch/` exports of `before` and `after`.
    Inputs in `$check`: `spec.md`, `run.md`, and the verify skill of `before`.
 
 The outcome, both SHAs and the artifact link may become the run's one comment on the issue. No PR.
@@ -41,4 +41,5 @@ Any stage, when going on would mean guessing, ends its record with `escalated: <
 of the outcome line, per the escalation line in `bans.md` ([Dispatch](../SKILL.md#dispatch)). The
 item stops there. Attended, the coordinator shows the user the record; unattended,
 `issue-pipeline` ends it `escalated` (final, never deferred) and posts the record once as the
-ticket comment.
+ticket comment. A wrong journey in the trusted verify skill is fixed on the default branch, then a
+fresh run starts; never patch the verify skill mid-run.

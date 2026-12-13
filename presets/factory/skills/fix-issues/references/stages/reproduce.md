@@ -2,6 +2,9 @@
 
 Show the exact symptom twice through the app's real surface, driven by the repo's verify skill.
 The working directory is an export of the base commit: run and observe in it, never edit.
+It has no Git root: give the verify skill's helpers it (`pwd -P`) as the root and `$evidence` as
+the evidence dir; temporary files go under `$TMPDIR`. A helper that needs a Git root or takes no
+root: escalate `ambiguous` naming it, since the verify skill predates exports and needs regenerating.
 
 ## Inputs
 

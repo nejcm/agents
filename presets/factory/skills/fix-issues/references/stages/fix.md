@@ -23,8 +23,9 @@ Follow the target repo's `AGENTS.md`, and:
 4. Run the profile's test script and its `Check recipe` (without one, the lint and typecheck
    scripts).
 
-Stop when the change outgrows the budget or touches more than the spec's feature and its direct
-dependencies.
+A direct shared dependency is in scope: enumerate its callers. If correcting it would change
+unrelated contracts, escalate and explain instead of duplicating the logic. Stop when the change
+outgrows the budget or touches more than the spec's feature and its direct dependencies.
 
 ## Record
 

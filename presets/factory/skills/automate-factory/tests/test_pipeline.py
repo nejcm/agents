@@ -22,7 +22,8 @@ with open(os.environ["LOG"], "a") as f:
     f.write("claude " + " ".join(a.replace("\n", " ") for a in args[:-1]) + (" evidence=" + ev if ev else "") + "\n")
 skills = os.path.join(os.environ.get("check", ""), "skills")
 with open(os.environ["LOG"] + ".prompts", "a") as f:
-    f.write(json.dumps({"evidence": ev, "args": args[:-1], "prompt": args[-1],
+    f.write(json.dumps({"evidence": ev, "args": args[:-1], "prompt": args[-1], "check": os.environ.get("check", ""),
+                        "cwd": os.getcwd(), "tmpdir": os.environ.get("TMPDIR", ""),
                         "skills": sorted(os.listdir(skills)) if os.environ.get("check") else None}) + "\n")
 scen = json.load(open(os.environ["SCEN"]))
 tools = args[args.index("--tools") + 1]
@@ -54,10 +55,11 @@ elif tools == "":
               "## Expected final state\n\ne\n\n## Broken final state\n\n    sk-ant-1234567890abcdef")
     else:
         print(f"feature: {feat}\n\n## Preconditions and data\n\nd\n\n## Steps\n\ns\n\n"
-              "## Expected final state\n\ne\n\n## Broken final state\n\nb")
+              "## Expected final state\n\ne\n\n## Broken final state\n\nb" + scen["items"].get(i, {}).get("specnote", ""))
 else:
     i, stage = re.search(r"/fix-([^/]+)/evidence/([a-z]+)$", ev).groups()
     s = scen["items"].get(i, {})
+    note = s.get("note", "").replace("$REPO", os.environ["REPO"])
     if s.get("fail") == stage:
         sys.exit(1)
     def put(path, text):
@@ -78,7 +80,7 @@ else:
     elif s.get("escalate") == stage:
         put(f"{ev}/{dict(reproduce='repro').get(stage, stage)}.md", "needs the prod database\nescalated: prod-access\n")
     elif stage == "reproduce":
-        put(ev + "/repro.md", "steps\nrepro: outcome=" + s.get("repro", "reproduced") + "\n")
+        put(ev + "/repro.md", note + "steps\nrepro: outcome=" + s.get("repro", "reproduced") + "\n")
     elif stage == "fix":
         put(".github/ci.yml" if s.get("deny") else "src/" + i, "fixed\n")
         if s.get("instructions"):
@@ -94,10 +96,10 @@ else:
         if s.get("grow_test"):
             open("tests/run_all.sh", "a").write(f"test -f src/{i}\n")
         put(ev + "/fix.md", ("# Fix\n\n## Tests\n\n##### Deep\n\n```\n# kept\n```\n" if s.get("headed") else "")
-            + "root cause\n" + ("test-change: tests/run_all.sh: tidy\n" if s.get("edit_test") else "")
+            + note + "root cause\n" + ("test-change: tests/run_all.sh: tidy\n" if s.get("edit_test") else "")
             + "scope: minimal\nfix: outcome=" + s.get("fix", "changed") + "\n")
     else:
-        put(ev + "/verify.md", "runs\nverify: outcome=" + s.get("verify", "confirmed") + "\n")
+        put(ev + "/verify.md", note + "runs\nverify: outcome=" + s.get("verify", "confirmed") + "\n")
 """
 
 GH = r"""#!/usr/bin/env python3
@@ -267,7 +269,7 @@ class PipelineTest(unittest.TestCase):
             json.dump({"items": items, "agent": agent or {}}, f)
         with open(test_run.RUN_SH) as f:
             script = f.read()
-        for k, v in {"<base>": "main", "<owner/repo>": "o/r", "<turns>": "5", "<minutes>": "1",
+        for k, v in {"<base>": "main", "<owner/repo>": "o/r", "<gh path>": f"{self.tmp.name}/bin/gh", "<turns>": "5", "<minutes>": "1",
                      "<level>": "draft-pr", "<remote url>": self.remote, "<test command>": "sh tests/run_all.sh", "<check command>": check,
                      "<path glob>": "*", "<weekly usd>": ""}.items():
             script = script.replace(k, v)
@@ -364,6 +366,25 @@ class PipelineTest(unittest.TestCase):
         self.assertFalse(os.path.exists(f"{self.fx}/tmp/fix-1"))
         self.assertTrue(os.path.exists(f"{self.fx}/items/1/evidence/reproduce/repro.md"))
 
+    def test_stage_exports_sit_outside_the_checkout_and_are_removed(self):
+        tmp = f"{self.tmp.name}/sys-tmp"
+        os.makedirs(tmp)
+        self.env["TMPDIR"] = tmp + "/"
+        self.gh_state({1: {}}, [])
+        r = self.run_pipeline({"1": {}})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        seen = {c["evidence"].rsplit("/", 1)[1]: c for c in self.prompts() if c["evidence"]}
+        scratch = os.path.dirname(seen["reproduce"]["cwd"])
+        self.assertRegex(scratch, rf"^{re.escape(tmp)}/factory-fix\.[^/]+$")
+        for n in ("reproduce", "fix", "verify"):
+            with self.subTest(n):
+                c = seen[n]
+                self.assertTrue(c["check"].startswith(scratch + "/"), c["check"])
+                self.assertEqual(c["tmpdir"], f"{scratch}/tmp-{n}")
+        self.assertEqual(seen["verify"]["cwd"], scratch + "/verify")
+        self.assertTrue(seen["fix"]["cwd"].startswith(self.repo))
+        self.assertEqual(os.listdir(tmp), [])
+
     def test_run_record_lists_items_and_counts_stage_calls(self):
         self.gh_state({1: {}}, [])
         r = self.run_pipeline({"1": {}})
@@ -418,6 +439,23 @@ sys.exit(1 if spec else p.returncode)
         self.assertEqual(self.stage_calls() + self.spec_calls(), [])
         self.assertEqual([self.outcome(i)[:2] for i in "123"],
                          [("skipped", "untrusted"), ("skipped", "assigned"), ("skipped", "closed")])
+
+    def test_a_fetched_item_without_exactly_one_valid_verdict_blocks_the_run(self):
+        self.gh_state({1: {}, 2: {}}, [])
+        for items, why in (({"1": {}}, "2 no verdict line"), ({"1": {}, "2": {"feature": "B!"}}, "2 malformed verdict line"),
+                           ({"1": {}, "2": {}}, "1 duplicate verdict lines")):
+            with self.subTest(why=why):
+                extra = "fix-issues: id=1 verdict=new-bug feature=b ref=none\n" if why.startswith("1 ") else ""
+                r = self.run_pipeline(items, report_extra=extra)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("gate: triage verdicts: " + why + "\n", r.stderr)
+                self.assertEqual(self.stage_calls() + self.spec_calls() + self.gh_writes(), [])
+                with open(f"{self.repo}/.factory/reports/runs.jsonl") as f:
+                    self.assertEqual(json.loads(f.read().splitlines()[-1])["outcome"], "blocked")
+        self.gh_state({}, [])
+        r = self.run_pipeline({}, report_extra="No items.\n")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("pipeline: no candidates", self.report())
 
     def test_spec_rejected_starts_no_stage(self):
         self.gh_state({1: {}}, [])
@@ -627,7 +665,7 @@ sys.exit(1 if spec else p.returncode)
                 self.assertEqual([x for x in names if f"overlay-{x}" in prompt], [n])
                 if n in ("reproduce", "fix", "verify"):
                     self.assertLess(prompt.index(f"overlay-{n}"), prompt.index("end your record with escalated:"))
-                    self.assertRegex(prompt, rf"overlay-{n}\n+Work only in the working directory and \$evidence;")
+                    self.assertRegex(prompt, rf"overlay-{n}\n+Work only in the working directory, \$evidence and \$TMPDIR;")
                     self.assertTrue(prompt.endswith(f"Stage: {n}."))
         for n in names:
             with open(f"{self.repo}/.factory/automations/issue-pipeline.{n}.local.md") as f:
@@ -835,7 +873,7 @@ sys.exit(1 if spec else p.returncode)
         self.assertEqual(ticket["body"].splitlines()[-1], "fix-issues-error: sentry-C1")
         self.assertEqual(self.rows("tickets.tsv"), ["sentry-C1 100"])
         os.remove(hook)
-        r = self.run_pipeline({"err-sentry-C1": {}}, **kw)
+        r = self.run_pipeline({"err-sentry-C1": {}, "100": {"verdict": "not-a-bug"}}, **kw)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual([c for c in self.calls() if c.startswith("gh issue create")], [])
         self.assertEqual(self.rows("tickets.tsv"), ["sentry-C1 100"])
@@ -952,15 +990,52 @@ sys.exit(1 if spec else p.returncode)
         [call] = {c for c in self.calls() if "--model" in c and "--tools Read,Grep,Glob" in c and "--restricted" in c}
         self.assertIn("--model sonnet", call)
         bodies = {p["head"]: p["body"] for p in self.gh()["prs"]}
-        self.assertIn("## Shadow review\n\nAdvisory; nothing merges on it.\n\n- claude:sonnet (anthropic): approve\n\n"
+        self.assertIn("## Shadow review\n\nAdvisory; nothing merges on it.\n\n- Reviewer 1: approve\n\n"
                       "    - src/1:1: nit\n", bodies["factory/fix-1"])
-        self.assertIn("- claude:sonnet (anthropic): changes (invalid output)\n", bodies["factory/fix-2"])
+        self.assertIn("- Reviewer 1: changes (invalid output)\n", bodies["factory/fix-2"])
+        self.assertNotRegex("".join(bodies.values()), "sonnet|anthropic|claude:")
         self.assertNotIn("looks fine", bodies["factory/fix-2"])
         with open(f"{self.repo}/.factory/reports/runs.jsonl") as f:
             [rec] = [json.loads(x) for x in f]
         self.assertEqual([(i["id"], i["scope"], i["weighted_lines"], i["reviews"]) for i in rec["items"]], [
             ("1", "minimal", 1, [{"model": "claude:sonnet", "cli": "claude", "family": "anthropic", "verdict": "approve", "valid": True}]),
             ("2", "minimal", 1, [{"model": "claude:sonnet", "cli": "claude", "family": "anthropic", "verdict": "changes", "valid": False}])])
+
+    def test_public_text_carries_no_machine_path_or_reviewer_identity(self):
+        self.gh_state({1: {}, 2: {}, 3: {}}, [])
+        trace = '\n\n    File "/home/alice/app/x.py", line 3\n    File "/root/app/y.py", line 9\n    cat /tmp/x\n'
+        r = self.run_pipeline({"1": {"feature": "a", "note": f"log {self.env['HOME']}/x\n"},
+                               "2": {"feature": "b", "note": "see $REPO/src/2\n", "specnote": trace},
+                               "3": {"feature": "c", "verify": "insufficient", "note": "log /home/u/x\n"}})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("gate: absolute machine path", r.stderr)
+        self.assertEqual(self.outcome("1")[:2], ("blocked", "publish"))
+        [pr] = self.gh()["prs"]
+        self.assertEqual(pr["head"], "factory/fix-2")
+        self.assertIn("see src/2\n", pr["body"])
+        self.assertIn(trace.strip(), pr["body"])
+        self.assertIn("`repro: outcome=reproduced` on ", pr["body"])
+        self.assertEqual([c["issue"] for c in self.gh()["comments"]], ["2", "3"])
+        for body in [pr["body"]] + [c["body"] for c in self.gh()["comments"]]:
+            self.assertNotIn(self.repo, body)
+            self.assertNotIn(self.env["HOME"], body)
+            self.assertNotRegex(body.replace(trace.strip(), ""), r"/(tmp|home)/|sonnet|anthropic")
+
+    def test_a_gh_ahead_of_the_approved_one_blocks_before_any_model_call(self):
+        shadow = f"{self.tmp.name}/shadow"
+        os.makedirs(shadow)
+        with open(f"{shadow}/gh", "w") as f:
+            f.write('#!/bin/sh\necho "shadow gh $*" >> "$LOG"\n')
+        os.chmod(f"{shadow}/gh", 0o755)
+        self.gh_state({1: {}}, [])
+        self.env["PATH"] = shadow + os.pathsep + self.env["PATH"]
+        r = self.run_pipeline({"1": {}})
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(f"gate: gh resolves to '{shadow}/gh'", r.stderr)
+        self.assertEqual(self.calls(), [])
+        with open(f"{self.repo}/.factory/reports/runs.jsonl") as f:
+            [rec] = [json.loads(x) for x in f]
+        self.assertEqual(rec["outcome"], "blocked")
 
     def test_shadow_review_in_dry_run_writes_nothing(self):
         self.gh_state({1: {}}, [])
@@ -1385,7 +1460,7 @@ sys.exit(1 if spec else p.returncode)
         self.assertEqual(sorted(seen), ["fix", "reproduce", "verify"])
         for n, c in seen.items():
             with self.subTest(n):
-                check, prompt = c["evidence"].replace("/evidence/", "/check/"), c["prompt"]
+                check, prompt = c["check"], c["prompt"]
                 skill = {"reproduce": "my-repro"}.get(n, "my-" + n)
                 self.assertTrue(prompt.startswith(f"Follow {check}/skills/{skill}/SKILL.md for this stage;"))
                 self.assertEqual(c["skills"], sorted([skill, "house"]))
@@ -1548,7 +1623,8 @@ sys.exit(1 if spec else p.returncode)
         self.assertEqual(self.rows("linked.tsv"), [f"1 {start}", f"2 {start}"])
         self.assertEqual(self.remote_heads() + "".join(self.rows("pushed.tsv")), "")
         self.assertFalse(os.path.exists(f"{self.fx}/tmp/fix-1"))
-        r = self.run_pipeline({"3": {"feature": "c", "verify": "insufficient"}}, dry=True)
+        r = self.run_pipeline({"1": {"verdict": "not-a-bug"}, "2": {"verdict": "not-a-bug"},
+                               "3": {"feature": "c", "verify": "insufficient"}}, dry=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(len(self.gh()["comments"]), 2)
 
@@ -1631,7 +1707,7 @@ sys.exit(1 if spec else p.returncode)
         root = self.git("-C", self.repo, "rev-list", "--max-parents=0", "HEAD").strip()
         pulls = {"12": {"state": "OPEN"}, "13": {"state": "MERGED", "cross": True, "merge": merge},
                  "14": {"state": "MERGED", "base": "dev", "merge": merge}}
-        self.gh_state({n: {} for n in range(1, 9)}, [], pulls=pulls)
+        self.gh_state({n: {} for n in range(1, 5)}, [], pulls=pulls)
         refs = {"1": "#12", "2": "#13", "3": side[:12], "4": "none", "5": "#14", "6": "#99", "7": root,
                 "8": "fedcba9"}
         items = {i: {"verdict": "fixed", "ref": ref, "feature": f"f{i}"} for i, ref in refs.items()}
@@ -1640,6 +1716,7 @@ sys.exit(1 if spec else p.returncode)
         self.assertEqual([self.outcome(i)[:2] for i in "1234"], [("skipped", "not-merged"), ("skipped", "fork-pr"),
                                                                  ("skipped", "not-ancestor"), ("skipped", "fixed-ref")])
         self.assertEqual(self.stage_calls() + self.spec_calls() + self.gh_writes(), [])
+        self.gh_state({n: {} for n in range(5, 9)}, [], pulls=pulls)
         r = self.run_pipeline(dict(list(items.items())[4:]))
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual([self.outcome(i)[:2] for i in "5678"], [("skipped", "other-base"), ("skipped", "unknown-ref"),

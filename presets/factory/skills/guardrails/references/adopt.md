@@ -7,7 +7,9 @@ or its current docs when the category has none.
 
 ## Contract
 
-- **Pinned version**: an exact version in the manifest and the lockfile, never a range. A tool
+- **Pinned version**: an exact version in the manifest, never a range, and the lockfile updated
+  when the repo tracks one; with none tracked (or the lockfile ignored), the record names the
+  missing transitive lock coverage. Never force-add an ignored file. A tool
   with no manifest entry is pinned where it is invoked: the exact version in the CI command
   (`go run <module>@v<x.y.z>`, never `@latest`), or the toolchain version the repo already pins
   for one that ships with it (a compiler lint, `go vet`).
@@ -26,8 +28,8 @@ or its current docs when the category has none.
 
 ## Steps
 
-1. **Preconditions**: `git status --porcelain --untracked-files=no` is empty (else stop: the
-   diff must hold only this change); the tool's source of commands is settled: a verified
+1. **Preconditions**: `git status --porcelain --untracked-files=no` is empty (else stop and ask
+   the user to commit or stash them, setup edits included: the diff must hold only this change); the tool's source of commands is settled: a verified
    reference, or the current docs of an *unverified* tool, fetched now (unreachable: stop); the
    profile's `Guardrails` line for it, if any, is reconciled with the tree first: the config and
    baseline files it names are in `HEAD` (`git cat-file -e HEAD:<file>`): `pending` becomes

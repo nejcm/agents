@@ -29,12 +29,13 @@ unavailable there. Record both in the profile's runner line.
 
 Copy [`../assets/run.sh`](../assets/run.sh) to `.factory/automations/<entry>.sh`, fill `<base>`
 with the default branch, `<level>` with the chosen write level, `<owner/repo>` with
-`gh repo view --json nameWithOwner`, `<turns>` and `<minutes>` (script and job spec) with
+`gh repo view --json nameWithOwner`, `<gh path>` with the path on the probe's passing `gh` line, `<turns>` and `<minutes>` (script and job spec) with
 the profile's per-run caps (see [Budgets](../SKILL.md#rules)), `<weekly usd>` with its per-week
-budget in USD (empty for none), `models` with the entry's [model picks](#models), `skills` with the
-skill dirs the prompt loads plus the entry's extra skills (a project skill as its repo-relative
+budget in USD (empty for none), `models` with the entry's [model picks](#models), `skills` (the
+`skills=()` of `skills=() consumed=()`, keeping `consumed=()`) with the skill dirs the prompt loads plus the entry's extra skills (a project skill as its repo-relative
 path, so it is read from the tracked snapshot; an installed one as its absolute resolved dir; no
-two with the same directory name), and the step functions from the entry, `chmod +x`. Each extra
+two with the same directory name), and the step functions from the entry (the `fetch() { :; }` stub
+replaced by the fetch functions and a `fetch()` calling them), `chmod +x`. Each extra
 skill also gets one line at the end of the entry's prompt and edit prompt: `Also follow
 skills/<name>/SKILL.md where it applies.` For `issue-pipeline` at `draft-pr`, its directory name
 also goes into `extra_skills`, and the script adds that line to each reproduce, fix and verify
@@ -107,13 +108,15 @@ The job sees no login-shell `PATH`; `--capture-path` sets one from each tool's d
 path gives its own directory, a name its first `PATH` hit), unresolved (a
 version-manager wrapper dispatches on its name), then `/usr/local/bin:/usr/bin:/bin` (on macOS
 `/opt/homebrew/bin` first), skipping directories already listed, so a system
-directory listed early would shadow a newer `python3` or a version manager's copy. It prints
+directory listed early would shadow a newer `python3` or a version manager's copy; a `gh` that resolves
+to anything but `<gh path>` blocks the run before any GitHub call. It prints
 `installed`, or `unchanged` when the job already matches. Remove an entry with `<oncue> uninstall
 factory-<repo> <entry>` (`removed`, or `not installed`).
 
 A [workflow-wired](#change-triggers) entry gets no job spec and no oncue job: its line in the user's
 workflow is its runner, removed (after the user confirms) when the entry is removed or moves to a
 schedule; moving to the workflow uninstalls its job.
+On a self-hosted runner whose `PATH` resolves `gh` elsewhere, it fails closed on `<gh path>`.
 
 On Linux, user jobs stop at logout unless `loginctl enable-linger "$USER"`; say so, do not run it.
 On macOS, a launchd agent runs only while the user is logged in.
@@ -271,11 +274,16 @@ existing tests still makes the PR a draft, per [safety.md](safety.md#steps)) and
 profile's `Run` section (`unavailable` or missing: offer `report` and `comment` only, and say `setup-factory`'s run phase records it), and Git 2.31 or later (the run script sets config through `GIT_CONFIG_COUNT`). Fill in
 the run script:
 
-- `<remote url>`: `git remote get-url --push <name>` of the remote whose push URL is `repo`, so
-  fetch and push use that URL, not a name Git config can repoint; `branch` left as `factory/$entry` except for
+- `<remote url>`: `git remote get-url --push <name>` (it applies `pushurl` and `insteadOf` rewrites) of
+  the remote whose effective push URL is `repo` on github.com, so fetch and push use that URL, not a
+  name Git config can repoint. No match: stop and show the configured and effective URLs, never fill
+  the raw `url`; only a test harness may map `repo` to a local destination the user gives explicitly,
+  filled as exactly that path and named in the job's confirmation; `branch` left as `factory/$entry` except for
   `pr-babysitting`.
 - `test_cmd`: the profile's `Test recipe`, self-contained (installs its own dependencies), run in
-  a fresh worktree of the checkout, never the bare `test` script; `allow`: the entry's path globs, confirmed by the user; `ceiling` (default 10000);
+  a fresh worktree of the checkout, never the bare `test` script; `allow`: the entry's path globs, proposed as the
+  `Feature paths` of the features it maps plus their tests, shown expanded (`git ls-files -- <globs>`)
+  and confirmed by the user; `ceiling` (default 10000);
   `dep_files=1` only for entries that fix source code (`failed-ci-triage`, `pr-babysitting`,
   `issue-pipeline`), so their edits may add a disclosed dependency through manifests and lockfiles
   outside `allow` ([safety.md](safety.md#steps)); every other entry keeps `0`.
@@ -341,6 +349,10 @@ A [workflow-wired](#change-triggers) entry installs no oncue job: each step runs
 `.factory/automations/<entry>.sh` directly as that user, from the repo root, with the variable set;
 its exit status and output are the command's own. After both pass,
 apply the workflow line; after a failure, apply nothing.
+
+A scheduled entry whose `<oncue> list` does not answer can be generated only: write its files, run
+both steps directly as for a workflow-wired entry, install nothing, and record it `proposed` with
+the reason that installation and the scheduler's `PATH` stay unverified.
 
 Pass means: the run exited 0, a report from this run landed where the entry says (a dry run
 skips the [change trigger](#change-triggers) check and the `red_base` skip), for entries

@@ -44,7 +44,7 @@ class TriggerTest(unittest.TestCase):
             fetch = fetch.replace(k, v)
         self.assertIn("fetch() { :; }", script)
         script = script.replace("fetch() { :; }", fetch)
-        for k, v in {"<base>": "main", "<owner/repo>": "o/r", "<turns>": "5", "<minutes>": "1", "<level>": "report",
+        for k, v in {"<base>": "main", "<owner/repo>": "o/r", "<gh path>": f"{self.tmp.name}/bin/gh", "<turns>": "5", "<minutes>": "1", "<level>": "report",
                      "<weekly usd>": weekly}.items():
             script = script.replace(k, v)
         self.write(f".factory/automations/{entry}.md", "p\n")
