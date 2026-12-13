@@ -6,8 +6,8 @@ section.
 
 ## Sources
 
-Use successful first attempts only. Record the event, SHA range and run count behind every
-number.
+Durations use successful first attempts only. Record the event, SHA range and run count behind
+every number.
 
 1. **Workflow duration**, sampled per workflow and per event it runs on, since PR runs carry the
    PR's head branch, not the default branch:
@@ -18,13 +18,16 @@ number.
 
    ```bash
    gh run list --workflow <file> <event filter> --status success --limit 20 \
-     --json databaseId,headSha,attempt,startedAt,updatedAt \
-     --jq '.[] | select(.attempt == 1) | [.databaseId, .headSha[0:7], ((.updatedAt | fromdate) - (.startedAt | fromdate))] | @tsv'
+     --json databaseId,headSha,attempt,startedAt,updatedAt |
+     python3 <skill-dir>/scripts/ci_baseline.py
    ```
 
-   Record the median and max seconds and the number of runs, per event. `updatedAt` stands in
-   for the end time; the attempt filter drops re-runs, whose `updatedAt` is later.
-2. **Build and test step durations**, from named steps of the most recent run above:
+   Record its line per event as printed, never recomputed by hand: median and max seconds over
+   the first-attempt successes, their count and SHA range, how many of the sampled successful
+   runs needed a rerun (attempt above 1), and the id of the most recent first-attempt run (`latest run <id>`). `updatedAt` stands in for the end time, so re-runs,
+   whose `updatedAt` is later, stay out of the timings. The rerun count is not a flakiness
+   measure: infra failures and manual re-runs count too.
+2. **Build and test step durations**, from named steps of that `latest run <id>`:
 
    ```bash
    gh run view <run-id> --json jobs \
@@ -49,9 +52,12 @@ number.
 
    Record the artifact name, run id, SHA and total bytes (or the size report's own numbers). An
    expired artifact or none at all is unavailable.
-4. **Local build and test time**, only when cheap: the `Run` section works, the command needs no
+4. **Local build, test and check time**, only when cheap: the `Run` section works, the command needs no
    services beyond it, and the CI step took under 5 minutes. Run each command once, time it with
-   `time`, and record warm or cold cache.
+   `time`, and record warm or cold cache. The checks are the commands of the `Run` section's
+   `Check recipe` (typecheck, lint, format check), each timed on its own after one install; a
+   check with no CI step counts as cheap only when the test command was. No `Check recipe`:
+   unavailable.
 
 ## Rules
 
@@ -66,4 +72,4 @@ number.
 ## Output
 
 The profile's `Baselines` section, at the SHA measured: each metric with value, source command or
-artifact, run count and SHA range; unavailable ones with the reason.
+artifact, run count, SHA range and rerun count; unavailable ones with the reason.

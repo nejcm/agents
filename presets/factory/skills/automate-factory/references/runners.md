@@ -65,12 +65,13 @@ propose it as a diff:
 On macOS, oncue's launchd backend refuses `timeout`, so the spec omits it: model calls and test
 runs keep their own `timeout`, but nothing bounds the whole run.
 
-`<bash>`: the absolute path of the bash 4 or later found in [step 1](../SKILL.md#steps), as found, not
+`<bash>`: the absolute path on the `bash` line of [step 1](../SKILL.md#steps)'s probe, as printed, not
 resolved (Homebrew's link survives `brew upgrade`), so the job does not depend on which `bash` its `PATH`
 finds first.
 
-`<oncue>` is `node <skill dir>/assets/oncue.mjs` (Node 18.3 or later) or the same with `bun`, `<skill
-dir>` this skill's resolved directory; run without arguments it prints its usage. Never read the
+`<oncue>` is `<js> <skill dir>/assets/oncue.mjs`, `<js>` the absolute path on the probe's `node`
+(18.3 or later) or `bun` line, as printed, never the bare name: the first `node` on `PATH` can be
+the broken shim or old version the probe skipped. `<skill dir>` is this skill's resolved directory; run without arguments it prints its usage. Never read the
 bundle. `<oncue> render <spec>` prints the scheduler files a spec makes, changing nothing. `<oncue>`
 needs node or bun only to install and manage jobs: the scheduled job runs `[<bash>, script]`, though
 npm-installed Codex still needs node on the job's `PATH`.
@@ -98,9 +99,13 @@ the first fire can come sooner than n minutes after install; any other interval 
 
 After the user confirms, the [smoke run](#smoke-run) installs it, and after a pass:
 `<oncue> install .factory/automations/<entry>.job.json --capture-path <tools>`, `<tools>`
-comma-separated: `claude`, `codex`, `agy` and `agent` when picked, `gh`, `git`, `python3`, the Run
-recipe's tools, and after them every tool above whose `command -v` is in `/usr/bin` or `/bin`.
-The job sees no login-shell `PATH`; `--capture-path` sets one from each tool's `PATH` directory in that order, unresolved (a
+comma-separated: first the absolute paths on the probe's passing `python3`, `git` and `gh` lines
+and, when Codex is picked, its `node` or `bun` line, as printed; then `claude`, `codex`, `agy` and
+`agent` when picked and the Run recipe's tools, by name; and after them every tool above that is in
+`/usr/bin` or `/bin`. A bare `python3` here would capture the first one on `PATH`, which can be the
+candidate the probe rejected, and the job would then stop at the script's python3 3.11 guard.
+The job sees no login-shell `PATH`; `--capture-path` sets one from each tool's directory in that order (an absolute
+path gives its own directory, a name its first `PATH` hit), unresolved (a
 version-manager wrapper dispatches on its name), then `/usr/local/bin:/usr/bin:/bin` (on macOS
 `/opt/homebrew/bin` first), skipping directories already listed, so a system
 directory listed early would shadow a newer `python3` or a version manager's copy. It prints
@@ -356,9 +361,20 @@ the run script:
   `dep_files=1` only for entries that fix source code (`failed-ci-triage`, `pr-babysitting`,
   `issue-pipeline`), so their edits may add a disclosed dependency through manifests and lockfiles
   outside `allow` ([safety.md](safety.md#steps)); every other entry keeps `0`.
+- `check_cmd`: the profile's `Check recipe` (typecheck, lint, format check), empty when that line is
+  missing, `none` or `unavailable`: gates run it once on the final commit, after the tests pass, in the same
+  worktree and timeout. Check-only: a check that changes a tracked file's content (compared before and after,
+  so rewriting or restoring a file the tests left dirty counts) fails the run. It stays out of
+  `test_cmd`, which also runs new tests on the base and old tests on new code as evidence.
+- `red_base`: `skip` (default) ends a run that would edit off `<base>` (no open PR on its branch)
+  as `skipped` `base-red`, with no edit call, while the CI rollup of the base commit is `FAILURE`
+  or `ERROR`; pending, absent or unreadable CI goes on, as does a dry run. `allow` only for
+  `failed-ci-triage`, whose input is the red base. `pr-babysitting` always starts from its PR's
+  head, so it is never skipped. `issue-pipeline` under flow `fix` defers its `new-bug` items
+  `deferred` `base-red` instead, decided before selection so they take no `cap` or feature slot from `fixed` items.
 - The entry's `Edit prompt` to `.factory/automations/<entry>.edit.md`.
 
-The edit step and the test command run as the runner identity, the edit under the picked CLI's login, and
+The edit step, the test command and the check command run as the runner identity, with its credentials, the edit under the picked CLI's login, and
 `publish` uses its `gh` login and `git push` credentials. So the edit step can read that login and
 change Git config, `PATH` and the run script: only the isolated environment, holding a
 fine-grained token scoped to this repo, bounds an injected model
@@ -369,11 +385,11 @@ fine-grained token scoped to this repo, bounds an injected model
 Every run past the pause and Git config checks, except a silent [watch](#watch-trigger) tick,
 appends one line to
 `.factory/reports/runs.jsonl`, written by the run script, never the model, credential-shaped text
-(`sk-ant-`, OpenAI `sk-`, Google `AIza`) replaced with `[redacted]`: `entry`, `started`, `ended` (UTC), `base`,
+(the [credential pattern](safety.md#steps)) replaced with `[redacted]`: `entry`, `started`, `ended` (UTC), `base`,
 `start_commit`, `end_commit` (the start commit when nothing was committed), `diff_stat`, `gates`
 (`passed`, `env: unset <name>` from the [model environment](safety.md#steps) check, or the gate message, in order), `outcome` (`completed`, `no-change`, `published`,
 `escalated`, `blocked`, `failed`, `skipped`), `reason` (the escalation reason, `ci-cap` or `ci-unknown`, `weekly-budget` for a run `skipped` at its weekly budget, `no-risk-change` for one `skipped` by its
-[change trigger](#change-triggers), `model-unavailable` for a `failed` run whose picked CLI was missing or logged out,
+[change trigger](#change-triggers), `base-red` for one `skipped` before its edit on a red base ([write levels](#write-levels)), `coverage-not-ancestor` for a `daily-test-coverage` run `skipped` on coverage from a commit outside the checkout, `model-unavailable` for a `failed` run whose picked CLI was missing or logged out,
 `usage-limit`, `rate-limit` or `api-error` for a `failed` run whose call reported `is_error` with that cause, `detect-error` for a [watch](#watch-trigger) tick whose `detect` failed; else `null`),
 `test_changes` (existing test files changed, deleted or renamed) and `dependency_change` (dependencies
 disclosed), `scope`, `weighted_lines` and `instruction_change` (a pushed commit changes agent instructions), all `null` unless the gates passed, `exit_code`, `dry_run`, `calls`, `max_turns_hit` (calls that stopped at `--max-turns`), and the summed `turns`, `input_tokens`, `cache_write_tokens`,
@@ -435,7 +451,7 @@ its exit status and output are the command's own. After both pass,
 apply the workflow line; after a failure, apply nothing.
 
 Pass means: the run exited 0, a report from this run landed where the entry says (a dry run
-skips the [change trigger](#change-triggers) check), for entries
+skips the [change trigger](#change-triggers) check and the `red_base` skip), for entries
 with a post step, `post_check` read the fixed destination with the runner's identity (or, for a
 post-only destination with no `Fetch` line, the log shows `post_check: destination unchecked`),
 and for `draft-pr` and `pr`, the edit and gates ran (the log shows `edit: no change` or no `gate:` line)

@@ -1,7 +1,7 @@
 # Profile format
 
 `.factory/profile.md` in the target repo. One H2 per phase-owned section (`Automations` belongs to
-`automate-factory`), each with an `Updated` date. A phase rewrites only its own section. Every
+`automate-factory`, `Guardrails` to `guardrails`), each with an `Updated` date. A phase rewrites only its own section. Every
 fact names its source; a missing value is `unavailable: <reason>`. No secrets, ever.
 
 It lives at the repo root's `.factory/profile.md` and is not on the proposed `.gitignore` list (only
@@ -25,10 +25,14 @@ Updated: <YYYY-MM-DD> (explore) at <short SHA>
 - Services: <db, queue, cache> (<source>)
 - CI: <workflow files>; jobs <names>; triggers <events>
 - CI cache risk: <release workflow> restores `<key>` that <workflow> (<trigger>) can save / none
+- Enforcement: typecheck, lint, format, tests, import boundaries, dead code, each: CI job <name>
+  (required / not required / required: unknown) / hook <file> / local script only / none /
+  not applicable (<source>)
 - Dependent repos: <name>: <why needed> (<source>)
 - Agent config: <AGENTS.md, skills, MCP servers found>
 - Agent setup: <plan step, phase splitting, independent review, CI round cap, dependency rule>:
   <present (<file>) / unknown (<skill>) / missing>
+- Prose to convert: <rule> (<file>) → <lint rule / type / test / CI check / hook> ... / none
 - Stage skill candidates: <triage / reproduce / fix / verify / review>: <skill dir> (<name or
   description match>) ... / none
 - Feature workflow: <skill or step> → ... (<sources>) / missing: <step>
@@ -79,6 +83,9 @@ Updated: <YYYY-MM-DD> (run) at <short SHA>
 - Test recipe: `<install or bootstrap cmd> && <test cmd>` from the repo root of a fresh checkout;
   needs <env var names, services / nothing>; <ran in step 3 / as CI job <name> runs it / not run>
   / unavailable: <reason>
+- Check recipe: `<install cmd> && <typecheck cmd> && <lint cmd> && <format check cmd>`, check-only,
+  passed in a fresh worktree at <short SHA>; <check>: unavailable: fails at <short SHA> ... / none
+  / unavailable: <reason>. `none`, `unavailable` or no line: no check gate.
 - Known gaps: <list or none>
 
 ## Verification
@@ -106,11 +113,20 @@ Updated: <YYYY-MM-DD> (analytics)
 ## Baselines
 Updated: <YYYY-MM-DD> (baselines) at <short SHA>
 
-- CI <workflow> <push to default / pull_request>: median <s>, max <s> over <n> runs, <SHA range>
-  (`gh run list`)
+- CI <workflow> <push to default / pull_request>: median <s>, max <s> over <n> runs, <SHA range>;
+  needed a rerun: <n> of <n> successful runs; latest run <id> (`gh run list`, `ci_baseline.py`)
 - Steps: <job> / <step>: <s> (run <id>, `gh run view --json jobs`)
 - Bundle size: <bytes> from artifact `<name>`, run <id> at <SHA> / unavailable: <reason>
 - Local build / test: <s> (<warm or cold>) / unavailable: <reason>
+- Local typecheck / lint / format check: <s> each (<warm or cold>, the `Check recipe`'s commands)
+  / unavailable: <reason>
+
+## Guardrails
+Updated: <YYYY-MM-DD> (guardrails) at <short SHA>
+
+- <tool> <exact version>, <pending (applied, not committed) / adopted at <short SHA>>; config <file / defaults>; baseline <file>, owner <who>; <advisory /
+  required>; CI <workflow> / <job> step <name>; negative control <YYYY-MM-DD> <pass (exit codes) /
+  fail>; promote when <criterion>; exclusions <patterns / none>
 
 ## Automations
 Updated: <YYYY-MM-DD> (automate-factory)

@@ -53,7 +53,7 @@ user-owned executable flow is not offered: sourced Bash can redefine `gates` or 
 | agent fetch | yes | one source, through its recorded read-only MCP tools, or a CLI's output on stdin | no built-in tools; its stdout enters the view only through `check_items.py` |
 | analyze | yes | the run's view: `repo/` (tracked files of the default branch), `input/`, `skills/` | file read and search only; the report is its stdout |
 | edit | yes | `report.md`, the profile, `skills/`, a disposable checkout | shell and edits in the checkout; no write command or destination |
-| gates | none | the edit's diff | runs the fixed test command in the checkout |
+| gates | none | the edit's diff | runs the fixed test and check commands in the checkout |
 | publish | none | the commit and the captured summary | pushes to one fixed branch and opens or comments on its PR |
 | post | none | the report file | sends it unchanged to one fixed destination |
 | agent write | yes | the report file on stdin | one recorded MCP write tool; the call is checked against the fixed arguments |
@@ -95,8 +95,7 @@ user-owned executable flow is not offered: sourced Bash can redefine `gates` or 
 - **Model environment**: before every model call in a run script (`run_model`, agent fetch and
   agent write), a model-free check unsets for that call each exported variable whose name contains
   `TOKEN`, `SECRET`, `PASSW`, `CREDENTIAL` or `KEY`, or the word `AUTH`, `PAT` or `AUTHORIZATION`
-  (any case), or whose whole value is a key (the credential pattern, GitHub `ghp_`-style and
-  `github_pat_` tokens), or that holds a URL with a password (`scheme://user:pass@`). It records
+  (any case), or whose whole value is a key (the credential pattern below), or that holds a URL with a password (`scheme://user:pass@`). It records
   `env: unset <name>` once per run in `gates`. A `KEY` right before a final `_FOREGROUND`, `_BACKGROUND`,
   `_BOLD`, `_FAINT`, `_ITALIC` or `_UNDERLINE` (style settings such as gum's `GUM_LOG_KEY_FOREGROUND`)
   does not count; the rest of the name and the value still do. Exempt: the script's `GIT_CONFIG_KEY_<n>`, the CLI's
@@ -131,7 +130,7 @@ user-owned executable flow is not offered: sourced Bash can redefine `gates` or 
   spec, written only for items from a source the user marked trusted or carrying the maintainer's
   label. Residuals, accepted: a stranger can edit a labelled public issue after the label, so the
   spec tops the draft for the reviewer; on a public repo the body carries clipped stage records,
-  checked only for `sk-ant-`, OpenAI `sk-` and Google `AIza` key text.
+  checked only for the credential pattern below.
 - **Write levels**: each automation has one, chosen at setup and written into its run script:
   `report` (default, no writes), `comment` (post), `draft-pr` or `pr` (edit, gates, publish).
   An entry offers only the levels in its `Write levels`.
@@ -161,22 +160,24 @@ user-owned executable flow is not offered: sourced Bash can redefine `gates` or 
   gate blocks; with a line it counts as changed; so the edit prompts say to add tests without editing
   an existing line, a new import going on its own new line); added test lines carry no skip or focus marker; every new package has a `dependency`
   line; exactly one valid `scope` line; the commits descend linearly from the start and touch no
-  path the final diff leaves unchanged; the fixed test command passes in the checkout; no
-  credential-shaped text (`sk-ant-`, OpenAI `sk-`, Google `AIza` keys) in the diff, commit messages, summary or disclosure sections.
+  path the final diff leaves unchanged; the fixed test command passes in the checkout, then, when
+  the profile has a `Check recipe`, the fixed check command (typecheck, lint, format check) in the same worktree, which must leave the content of every tracked file there as the tests left it (`check recipe modified tracked files: <paths>`); no
+  credential-shaped text (`sk-ant-`, OpenAI `sk-`, Google `AIza` keys, GitHub `ghp_`, `gho_`, `ghu_`, `ghs_` (40-character and the stateless `ghs_<app id>_<JWT>` shape, <https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github>), `ghr_` and `github_pat_` tokens) in the diff, commit messages, summary or disclosure sections.
+  Test and check output is never published or shown to a reviewer model, since it can print a credential of any shape: the logs stay under `.factory/reports/`, and the PR body and reviewer evidence give only the exit code and the log path.
   Inside `allow`, a changed path must stay a regular or executable file at the start and the
   commit: a symlink could point a test, CI or reviewer at a path outside `allow`, and a
   submodule at code no gate saw.
   The path, mode, binary, ceiling and credential rules also hold for each intermediate commit's
   diff from the start, as do the dependency-only manifest rule and the refactor test runs, since
   the push publishes them.
-  The test command, allowlist and ceiling are fixed at setup; `allow` must exclude the files that define the test command
-  (manifests, test config); with `dep_files=1` a manifest outside `allow` may change only its
+  The test command, check command, allowlist and ceiling are fixed at setup; `allow` must exclude the files that define the two commands
+  (manifests, test, lint and type config); with `dep_files=1` a manifest outside `allow` may change only its
   dependency keys.
 - **Changed tests**: when the edit changed, deleted or renamed existing test files, gates run the
   start versions of those files against the new code (same test command and timeout, in a second
   worktree) and record whether they fail (change needed), still pass (edit not needed, review
-  closely) or time out (no evidence); none blocks. The section (reasons, that outcome with a
-  capped output tail, each deleted path, the capped diff of the others, "needs human approval") goes to `.factory/reports/<entry>/<date>-test-change.md` and
+  closely) or time out (no evidence); none blocks. The section (reasons, that outcome with the
+  exit code and the path of `<date>-old-tests.log` beside it, each deleted path, the capped diff of the others, "needs human approval") goes to `.factory/reports/<entry>/<date>-test-change.md` and
   tops the PR body or comment. The PR is a draft at any write level, and at any `merge_level` while
   its disclosure is in `needs_human`: a new one opens as a draft, a reused
   one is returned to draft before the push or the run stops. It gets the `factory:test-change`
@@ -221,7 +222,7 @@ user-owned executable flow is not offered: sourced Bash can redefine `gates` or 
   `SUCCESS` closes it; `FAILURE` or `ERROR` opens a revert PR (`git revert` on the fetched
   `<base>`, the same gates and publish, always draft, on `factory/revert-<id>`), records the item
   `escalated` `main-red` and says "needs a human" in the report. A revert starts only with time
-  left in `run_minutes` for two test runs; else it waits for a later run. When the branch was
+  left in `run_minutes` for two test runs and, with a `Check recipe`, the check; else it waits for a later run. When the branch was
   pushed but its PR did not open, the item stays `merged` and the next run opens the draft PR for
   that same commit from the saved body (`items/<id>/revert-body.md`, `revert-commit`), with a
   "needs a human" line each run; a revert that failed before the push is still recorded
@@ -262,6 +263,11 @@ user-owned executable flow is not offered: sourced Bash can redefine `gates` or 
   failed lookup ends it `ci-unknown`, "CI status unknown". Running or absent CI is not a failure.
   The cap lifts when a recorded push turns green on a rerun, or the PR head is a commit not in
   the ledger whose own CI is `SUCCESS`.
+  Red base: a run that would edit off `<base>` (no open PR on its branch) ends `skipped`
+  `base-red` before the edit call while that commit's rollup is `FAILURE` or `ERROR`, since its
+  gates would fail on tests the edit did not break; `issue-pipeline` defers its fix items
+  `base-red`, outside its cap and feature slots. Not for `failed-ci-triage` (`red_base=allow`: the red base is its input), a run on
+  an open PR's head, or a dry run; pending, absent or unreadable CI is not red.
   Exception: `issue-pipeline` opens one draft PR per item on `factory/fix-<id>`, at most `cap` items
   per run (default 3), and skips an item whose branch or PR exists, so it never pushes twice.
 - **Pause**: `.factory/pause` makes every run exit 0 before any work; `issue-pipeline` also checks

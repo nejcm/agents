@@ -39,7 +39,8 @@ The stage follows the target repo's `AGENTS.md` and:
 3. Makes the smallest change that fixes the root cause. No unrelated cleanup, no edits to the
    verify skill, no weakened tests; a deleted or renamed test gets a stated reason. Prefers existing
    code and the standard library; adds a package only for substantial functionality, naming why.
-4. Runs the profile's test, lint and typecheck scripts and records root cause, change, tests and
+4. Runs the profile's test script and its `Check recipe` (without one, the lint and typecheck
+   scripts) and records root cause, change, tests and
    what it skipped, `changed` or `stopped` ([Records](../SKILL.md#records)).
 
 It stops when the change outgrows the budget or touches more than the spec's feature and its
@@ -68,7 +69,8 @@ defined by base: the journey is read from `$check`, `repro.md`'s steps are run a
 1. On `base/`: the check twice; the broken state both times.
 2. On `patch/`, same data and environment: the check twice; the expected state both times, the
    same state value cross-checked.
-3. The profile's test, lint and typecheck scripts pass on `patch/`.
+3. The profile's test script and its `Check recipe` (without one, the lint and typecheck scripts)
+   pass on `patch/`.
 4. Smoke the blast radius: neighbouring journeys in the feature map that share the changed code.
 
 Its record ([Records](../SKILL.md#records)): pass or fail per step, evidence paths, commands run;

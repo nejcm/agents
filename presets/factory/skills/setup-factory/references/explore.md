@@ -19,6 +19,13 @@ interview instead of asking now.
   env examples, connection-string env var names, ORM config).
 - **CI**: workflow files, the jobs and named steps they run, triggers, required checks if visible
   (`gh api repos/{owner}/{repo}/branches/<default>/protection` when permitted).
+- **Enforcement**: for typecheck, lint, format, tests, import boundaries and dead code, where the
+  repo's existing check runs: a CI job (name it; `required` or `not required` from the branch
+  protection read above, `required: unknown` when that call was refused), a pre-commit or other
+  hook (`.husky/`, `.pre-commit-config.yaml`, `lefthook.yml`, `.githooks/`), a local script only,
+  or none. One compact profile line, each with its source, built from the `Scripts` and `CI`
+  facts above. A check the stack has no use for is `not applicable`; none is recommended here,
+  and nothing beyond these six (formal methods and the like) is ever suggested.
 - **CI cache risk**: a release or publish workflow (publishes a package, image or release, or
   holds a registry token) that restores a cache (`actions/cache`, `actions/cache/restore`, a
   setup action with `cache:` on or caching by default: `actions/setup-node` for the `packageManager` in
@@ -46,7 +53,13 @@ interview instead of asking now.
   missing (neither the repo's instruction files nor any installed skill covers it). The audit cannot
   see the user's global instruction files (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and the
   like), so `missing` means missing from the repo and its skills; the record says the global files
-  were not read. From the same project and
+  were not read. The factory's own gates enforce the dependency disclosure and the CI cap for
+  factory runs only, not the user's attended sessions, so neither rule is redundant when present.
+  From the same instruction files, list as `Prose to convert` each rule a tool could decide (an
+  import or naming rule a lint rule can hold, a shape a type can, a behaviour a test can, a
+  merge condition a CI check can, a before-commit step a hook can), with its file and that tool;
+  a rule only judgment can apply (review depth, when to plan) is not listed. A suggestion for
+  the hand-off; unknown and global-file handling as above. From the same project and
   user skills, also record:
   - stage skill candidates: for each of triage, reproduce, fix, verify and review, the skills
     whose name or description says they do that job (a bug-triage, reproduction, debugging or fix,

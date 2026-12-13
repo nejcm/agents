@@ -17,12 +17,13 @@ Needs `.factory/profile.md` from `setup-factory`. Without it, say so and stop.
 
 1. **Read** the profile. Detect runners, facts only, and record them in the profile's
    `Automations` section ([`../setup-factory/references/profile.md`](../setup-factory/references/profile.md)):
-   - oncue: Linux or macOS, `node` (18.3 or later) or `bun` on `PATH`, and `<oncue> list
-     factory-<repo>` exits 0, so systemd or launchd answers ([runners.md](references/runners.md#local-oncue-job));
-     a bash 4 or later: the first of `bash -c 'type -ap bash'`, then `/opt/homebrew/bin/bash` and
-     `/usr/local/bin/bash`, whose `--version` is 4 or later (macOS: `/bin/bash` is 3.2 and often first),
-     recorded as the job spec's `<bash>`; a `python3` 3.11 or later, found the same way with `python3`
-     (macOS: `/usr/bin/python3` is 3.9 and often first; the captured job `PATH` puts Homebrew's before it).
+   - oncue: Linux or macOS; `sh assets/probe.sh` (the lines of `setup-factory`'s
+     [compatibility check](../setup-factory/SKILL.md#compatibility-check), read as printed, never
+     re-derived) with its `node` or `bun`, `bash` and `python3` lines passing; and `<oncue> list
+     factory-<repo>` exits 0, so systemd or launchd answers ([runners.md](references/runners.md#local-oncue-job)).
+     The passing lines' paths are what the job uses, never a bare name that `PATH` could resolve
+     to a candidate the probe skipped: `bash` is the job spec's `<bash>`, `node` or `bun` runs
+     `<oncue>`, and the `python3`, `git` and `gh` directories lead the captured job `PATH`.
    - Isolated analyze for local runners: Claude Code with the flags and no managed hooks, per
      [`references/runners.md`](references/runners.md#analyze-command).
    - Other CLIs: `codex`, `agy` and `agent` versions and logins (`codex login status`, `agy -p /usage`,

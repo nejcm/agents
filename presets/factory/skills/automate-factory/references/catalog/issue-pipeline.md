@@ -54,7 +54,9 @@
   commit's parent and the fix commit, and one comment, verified or not confirmed, with the spec
   and verify record. No branch, PR or ticket; a not-confirmed fix is never re-filed. Links go to the GitHub issue or
   ticket, or through a source's `<prefix>.comment.sh`; an MCP comment write is not used, and the
-  report says so. `.factory/pause` stops it before the next item. With `flow` `repro-only`, a
+  report says so. `.factory/pause` stops it before the next item. Under `flow` `fix`, while the
+  base commit's CI rollup is `FAILURE` or `ERROR`, `new-bug` items end `deferred` `base-red` before
+  any stage ([safety.md](../safety.md#steps) Loop caps) and take no `cap` or feature slot, so `fixed` items still verify. With `flow` `repro-only`, a
   `new-bug` item needs a comment destination as above (an `err-` item has no ticket, so it is
   skipped), runs the spec and reproduce only, and a reproduced one gets one comment with the spec
   and repro record, recorded in `linked.tsv` so a rerun skips it; no fix stage, branch, PR or
@@ -137,8 +139,10 @@ retried, and an item's one comment is the only thing its issue hears.
 - **`pushed.tsv`**: `<id> <commit> issue-pipeline <base>` after the push. A row with no PR gets
   one from `items/<id>/body.md` on the next run, and one with no `linked.tsv` row its link comment.
 - **PR body**: after the automation line, `Fixes #<n>` (or `Source item: <prefix>-<id>`), then
-  `## Spec`, `## Reproduction`, `## Root cause and fix`, `## Tests` (gates and the red → green
-  line), `## Verification`, `## Shadow review` and the evidence path. The embedded spec and stage
+  `## Spec`, `## Reproduction`, `## Root cause and fix`, `## Tests` (the gates that passed, the
+  check recipe among them when set, and what the added tests did on the base: passed, timed out,
+  or their exit code and the path of `items/<id>/<date>-red.log` on the runner, since an import or compile error also exits
+  nonzero and proves nothing; never the log's text or a claim that they caught the bug), `## Verification`, `## Shadow review` and the evidence path. The embedded spec and stage
   records (here and in comments) have their headings outside code fences moved two levels down,
   to H6 at most.
 - **`linked.tsv`**: `<id> <value>` after the item's comment, sent or not; a row stops any later

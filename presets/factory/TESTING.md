@@ -15,7 +15,7 @@ history (`mac-test-report*.md`, `linux-live-test-report.md`).
 
 ## Setup
 
-- macOS: Homebrew `bash` and `python` (3.11 or later) as detected by automate-factory step 1. The
+- macOS: Homebrew `bash` and `python` (3.11 or later) as printed by automate-factory step 1's probe. The
   tool shell may have `/bin` first, so run tests with `PATH=/opt/homebrew/bin:$PATH`.
 - A scratch clone of the throwaway repo with a hand-written `.factory/profile.md`.
 - To prove no GNU `timeout` is needed, set the job spec's `PATH` by hand without `gtimeout`
@@ -26,10 +26,11 @@ history (`mac-test-report*.md`, `linux-live-test-report.md`).
 1. **Environment.** Record OS version, `bash` and `python3` paths and versions under the login PATH,
    node or bun, `claude`, `gh`, and the head SHA.
 2. **Unit tests.** `python3 -m unittest discover -s presets/factory/skills/<skill>/tests` for
-   automate-factory, fix-issues and agent-analytics; `bash -n` on `assets/run.sh` and
-   `assets/issue-pipeline.sh`.
-3. **Compatibility check.** setup-factory's check under the login PATH; with a requirement hidden it
-   names it with an install hint.
+   automate-factory, fix-issues, agent-analytics and setup-factory; `bash -n` on `assets/run.sh` and
+   `assets/issue-pipeline.sh`; `sh -n` and `shellcheck -s sh` on `assets/probe.sh`.
+3. **Compatibility check.** `sh assets/probe.sh` under the login PATH, with the system `sh` (macOS:
+   bash 3.2 as `sh`; Debian: dash); with a requirement hidden its line is `fail` with an install
+   hint and the exit status 1.
 4. **Smoke steps** (the `runners.md` recipe: plain `run`, poll `runs.jsonl`):
    - success: a dry run records `exit_code 0`;
    - budget: `weekly_usd` below the week's spend records `exit_code 1`, `calls 0`, "weekly budget
@@ -40,8 +41,13 @@ history (`mac-test-report*.md`, `linux-live-test-report.md`).
    gated `env: unset`, the `GUM_` one is kept, `SSH_AUTH_SOCK` is absent.
 6. **issue-pipeline at draft-pr.** Seed a one-line bug and its issue; issues with open fix PRs log
    `pr-exists`. The new issue gets a draft PR with gates `passed`, `test_changes 0`,
-   `verify: outcome=confirmed`, no deleted test lines, and a Tests section saying the new tests fail
-   on base and pass on the fix. Grep `<entry>.log` for sed, date, stat, mktemp, sort, awk and grep
+   `verify: outcome=confirmed`, no deleted test lines, and a Tests section giving the new tests'
+   exit code on base and the path of `<date>-red.log` (it shows an assertion failure, not an import
+   or compile error; none of its text is in the PR) and that they pass on the fix. With a `Check recipe` in the profile, the section names
+   it and `<date>-check.log` exists; a lint error seeded into the fix blocks with
+   `check recipe failed`, and a recipe that rewrites a tracked file with
+   `check recipe modified tracked files`. With CI red on the base commit, the item logs `deferred` `base-red`
+   and no stage runs. Grep `<entry>.log` for sed, date, stat, mktemp, sort, awk and grep
    errors.
 7. **Watch double fire.** Two dry fires of a watch entry on the same SHA and day write
    `<date>-<fire>.md` and `<date>-<fire>-2.md`.

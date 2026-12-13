@@ -114,11 +114,12 @@ class RunShTrustTest(unittest.TestCase):
         r = self.run_entry("report", extra={"NPM_TOKEN": "x", "db_password": "y", "OPAQUE": key, "SSH_AUTH_SOCK": "/s",
                                             "NOTE": "echo " + key, "OPENAI_API_KEY": "z", "GITHUB_PAT": "p",
                                             "GH": "github_pat_" + "a" * 82, "CLASSIC": "ghp_" + "a" * 36,
+                                            "APP": "ghs_123456_" + "eyJa1B2" * 4 + "." + "c3D4_-" * 5 + "." + "e5F6" * 6,
                                             "DATABASE_URL": "postgresql://app:pw@localhost/db", "HOME_URL": "https://x.test/a@b"})
         self.assertEqual(r.returncode, 0, r.stderr)
         with open(self.log + ".env") as f:
             names = {line.split("=", 1)[0] for line in f}
-        hidden = ("NPM_TOKEN", "db_password", "OPAQUE", "SSH_AUTH_SOCK", "OPENAI_API_KEY", "GITHUB_PAT", "GH", "CLASSIC",
+        hidden = ("NPM_TOKEN", "db_password", "OPAQUE", "SSH_AUTH_SOCK", "OPENAI_API_KEY", "GITHUB_PAT", "GH", "CLASSIC", "APP",
                   "DATABASE_URL")
         for v in hidden:
             self.assertNotIn(v, names)

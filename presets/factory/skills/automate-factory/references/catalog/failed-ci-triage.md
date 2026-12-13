@@ -14,6 +14,7 @@
 - **Write levels**: report, draft-pr. `allow`: the source and test dirs the user
   picks, never CI config or manifests. A reused PR gets the CI cap in
   [safety.md](../safety.md#steps) Loop caps. `watch` fills `<remote url>` at every level.
+  At `draft-pr`, `red_base=allow`: the red base is this entry's input.
 - **Steps**: the first block replaces the run script's watch line, the second `fetch`;
   `workflows` holds the workflow names in scope. `detect` makes one
   `gh run list --branch <base> --limit 50` call, drops `pull_request*` runs (a fork PR's branch

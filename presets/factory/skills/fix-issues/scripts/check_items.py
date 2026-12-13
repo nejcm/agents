@@ -175,7 +175,7 @@ def check_spec(features, feature, stdin):
     sys.stdout.write("\n".join(lines) + "\n")
 
 
-def select(report, items, cap, trust, label, verify, skip):
+def select(report, items, cap, trust, label, verify, skip, base_red=False):
     if not all(p == "#" or PREFIX.fullmatch(p) for p in trust):
         sys.exit("bad --trust prefix")
     if not all(re.fullmatch(r"[^=\s]+=(pr-exists|branch-exists)", s) for s in skip):
@@ -221,6 +221,8 @@ def select(report, items, cap, trust, label, verify, skip):
             why = "fixed-ref"
         elif i in skip:
             why = skip[i]
+        elif base_red and verdict == "new-bug":
+            why = "base-red"
         elif feature in taken:
             why = "same-feature"
         elif fixes >= cap:
@@ -278,7 +280,7 @@ def main(argv, stdin=sys.stdin.buffer):
         return sys.stdout.write("".join(i + "\n" for i in sorted(deferred(*argv[1:]))))
     if argv[:1] == ["--select"]:
         sp = argparse.ArgumentParser(usage="check_items.py --select <report> <items dir> <cap> "
-                                     "[--trust <prefix or '#' for GitHub>]... [--label <name>] [--no-verify] "
+                                     "[--trust <prefix or '#' for GitHub>]... [--label <name>] [--no-verify] [--base-red] "
                                      "[--skip <id>=<reason>]...")
         sp.add_argument("report")
         sp.add_argument("items")
@@ -286,6 +288,7 @@ def main(argv, stdin=sys.stdin.buffer):
         sp.add_argument("--trust", action="append", default=[])
         sp.add_argument("--label")
         sp.add_argument("--no-verify", dest="verify", action="store_false")
+        sp.add_argument("--base-red", action="store_true")
         sp.add_argument("--skip", action="append", default=[])
         return select(**vars(sp.parse_args(argv[1:])))
     ap = argparse.ArgumentParser(usage="check_items.py <prefix> <dir> [--mcp <tools>] "

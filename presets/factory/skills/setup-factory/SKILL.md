@@ -23,17 +23,21 @@ Run from the target repo's root.
 
 ## Compatibility check
 
-Run first in a full `setup-factory` run, before the profile is read. Check each tool and list each
-missing or too old one with its install hint; a miss does not stop setup, but the automations that
-need it stay unavailable.
+Run first in a full `setup-factory` run, before the profile is read:
+`sh <automate-factory dir>/assets/probe.sh`, with `automate-factory` resolved per
+[loading other skills](#loading-other-skills) (not found: say so and skip the check). It runs
+under any POSIX `sh`, prints one tab-separated line per tool, `<tool> <pass|fail> <path>
+<version> <hint>`, and exits 1 when a line fails; a tool passes only when its `--version` exits 0. Report each `fail` line with its hint as
+printed; never re-derive a path or version by hand. A miss does not stop setup, but the
+automations that need the tool stay unavailable.
 
-| Check | Passes when | macOS | Linux |
-| --- | --- | --- | --- |
-| `--version` of the first of `bash -c 'type -ap python3'`, `/opt/homebrew/bin/python3`, `/usr/local/bin/python3` that is 3.11 or later | one found (macOS `/usr/bin/python3` is 3.9) | `brew install python` | distro `python3` (3.11 or later) |
-| `--version` of the first of `bash -c 'type -ap bash'`, `/opt/homebrew/bin/bash`, `/usr/local/bin/bash` that is 4 or later | one found (macOS `/bin/bash` is 3.2) | `brew install bash` | distro `bash` |
-| `command -v timeout gtimeout` | either found; only interactive `fix-issues` needs it | `brew install coreutils` | distro `coreutils` |
-| `node --version`, `bun --version` | node 18.3 or later, or any bun; oncue needs it only to install and manage jobs, which run `[<bash>, script]` (npm-installed Codex still needs node) | `brew install node` | distro `nodejs`, or bun |
-| `git --version`, `gh --version` | both found | Homebrew's installer (git), `brew install gh` | distro `git` and `gh` (Arch: `github-cli`) |
+| Line | Passes when | Needed for |
+| --- | --- | --- |
+| `python3` | the first `python3` on `PATH`, then in `/opt/homebrew/bin` and `/usr/local/bin`, that is 3.11 or later (macOS `/usr/bin/python3` is 3.9) | every run script |
+| `bash` | the same search for a bash 4 or later (macOS `/bin/bash` is 3.2) | every run script; its path is the job spec's `<bash>` |
+| `timeout` | `timeout` or `gtimeout` on `PATH` | interactive `fix-issues` only |
+| `node`, `bun` | one line for the JS runtime: `node` when 18.3 or later, else `bun` when any is found, else the `node` fail | oncue, only to install and manage jobs, which run `[<bash>, script]` (npm-installed Codex still needs node) |
+| `git`, `gh` | found on `PATH` | everything |
 
 On macOS: install [Homebrew](https://brew.sh) (its installer adds the Command Line Tools, with `git`),
 then `brew install bash python gh node` (`bun` can replace `node`), plus one model CLI (`claude`
@@ -58,12 +62,18 @@ your reply.
    verify skill with pstack `create-verification-skill`.
 5. **Agent analytics**: [`references/analytics.md`](references/analytics.md). Baseline from the
    `agent-analytics` skill, counts only.
-6. **Repo baselines**: [`references/baselines.md`](references/baselines.md). CI durations, named
-   steps and bundle size measured once; missing ones recorded as unavailable.
+6. **Repo baselines**: [`references/baselines.md`](references/baselines.md). CI durations and
+   rerun counts, named steps, bundle size and local check timings measured once; missing ones
+   recorded as unavailable.
 7. **Hand-off**: summarize the profile in five lines or fewer, list what stayed unavailable or
    unverified, list the profile's missing `Agent setup` items, plus unknown ones the interview
-   found uncovered, and its `Feature workflow` (the chain found, or the missing step), as suggestions the user can add to their agent config (nothing is written
-   outside `.factory/`), and offer to schedule recurring work, saying that the automations that
+   found uncovered, its `Prose to convert` rules, each with the check that would replace it, the
+   `Enforcement` checks that run as a local script only or in a CI job not known to be required,
+   and its `Feature workflow` (the chain found, or the missing step), as suggestions the user can add to their agent config (nothing is written
+   outside `.factory/` and no tool is installed). For the `Enforcement` gaps and `Prose to convert` rules, point to `guardrails audit` (the full
+   read-only checklist) and `guardrails adopt <tool>` (one tool per confirmed diff); a gap a tool in guardrails' table covers
+   for this `Stack` names it (dead code with none in JS/TS: `guardrails adopt knip`), any other gap
+   is named without a tool. Then offer to schedule recurring work, saying that the automations that
    read the verify skill (`issue-pipeline`, `new-error-triage`, `maintain-verification`)
    stay unavailable until the user commits it to the default branch; this skill never commits. On yes, load `automate-factory` by path (see
    loading other skills) and follow it from its first step; it reads the profile just written.
@@ -81,7 +91,7 @@ of a pstack skill is used only if it still has the steps this skill hands off to
 the installed one. Resolve symlinks so relative `references/` links work. If none is found, say
 which skill is missing and how to install it (this preset's `skills.yaml`), and skip the phase
 rather than improvise it. This preset's own skills (`automate-factory`, `fix-issues`,
-`agent-analytics`) sit under these roots only after `ulis install --global --source . --preset factory`
+`agent-analytics`, `guardrails`) sit under these roots only after `ulis install --global --source . --preset factory`
 (see the repo README); a checkout alone is not on the lookup, so without that install use the
 checked-out `presets/factory/skills/<name>` directory only when the user gives that path.
 

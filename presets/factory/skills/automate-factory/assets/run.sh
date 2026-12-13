@@ -21,7 +21,7 @@ n=$((10#$n))
 export GIT_CONFIG_COUNT=$((n + 3)) "GIT_CONFIG_KEY_$n=core.hooksPath" "GIT_CONFIG_VALUE_$n=/dev/null" \
   "GIT_CONFIG_KEY_$((n + 1))=core.fsmonitor" "GIT_CONFIG_VALUE_$((n + 1))=false" \
   "GIT_CONFIG_KEY_$((n + 2))=core.quotePath" "GIT_CONFIG_VALUE_$((n + 2))=false"
-creds_re='(sk-(ant|proj|svcacct|admin)-[A-Za-z0-9_-]{16}|sk-[A-Za-z0-9]{32}|AIza[A-Za-z0-9_-]{35})'
+creds_re='(sk-(ant|proj|svcacct|admin)-[A-Za-z0-9_-]{16}|sk-[A-Za-z0-9]{32}|AIza[A-Za-z0-9_-]{35}|ghs_[0-9]+_[A-Za-z0-9_.-]{36,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22})'
 calls=$view/calls.jsonl gates_log=$view/gates.log began=$(date -u +%FT%TZ) run_outcome="" run_reason="" gate_block=""
 quiet="" locked="" job="" held="" fire="" final="" events="" keys=() values=()
 record_py=$(cat <<'PY'
@@ -439,6 +439,9 @@ own() {
   return "$rc"
 }
 run_tests() { cd "$1" && timeout "${minutes}m" sh -c "$test_cmd"; }
+run_check() { cd "$1" && timeout "${minutes}m" sh -c "$check_cmd"; }
+# The tree of every tracked file's current content, so a rewrite or a restore of a dirty file shows too.
+tracked_state() { (export GIT_INDEX_FILE=$view/check.index && cd "$work" && git read-tree HEAD && git add -u && git write-tree); }
 block() { echo "gate: $*" >&2; printf '%s\n' "$*" >> "$gates_log"; gate_block=1; exit 1; }
 mkdir "$view/repo" "$view/input" "$view/skills"
 ref="<base>" repo="<owner/repo>"
@@ -737,7 +740,7 @@ call_cli() { cd "$1" && shift && unset ${cli_env[$cli]-} ${hidden[@]+"${hidden[@
 hide_env() {
   local v n skip secret_re='TOKEN|SECRET|PASSW|CREDENTIAL|KEY|(^|_)(AUTH|PAT)(_|$)|AUTHORIZATION'
   local style_re='_KEY_(FOREGROUND|BACKGROUND|BOLD|FAINT|ITALIC|UNDERLINE)$'
-  local key_re="^(${creds_re}[A-Za-z0-9_-]*|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})\$|^[A-Za-z][A-Za-z0-9+.-]*://[^/@]*:[^/@]*@"
+  local key_re="^${creds_re}[A-Za-z0-9_-]*\$|^[A-Za-z][A-Za-z0-9+.-]*://[^/@]*:[^/@]*@"
   skip=$(printf ' %s ' ${cli_env[$1]-} "${@:2}")
   hidden=()
   for v in $(compgen -e); do
@@ -817,12 +820,16 @@ post_check() { :; }
 
 post() { :; }
 
-# draft-pr and pr only. Destination, gates and test command are fixed here at setup.
+# draft-pr and pr only. Destination, gates, test and check commands are fixed here at setup.
 remote="<remote url>" branch="factory/$entry"
 title="chore: $entry automation $day"
 # dep_files=1 only for entries that fix source code; see runners.md.
 # ceiling: a runaway guard in weighted lines (a deletion weighs 1/4), not a quality limit.
 test_cmd="<test command>" ceiling=10000 summary_cap=65536 dep_files=0
+# The profile's Check recipe (typecheck, lint, format check), or empty: no check gate.
+check_cmd="<check command>"
+# allow only for failed-ci-triage, whose input is the red base.
+red_base=skip
 # Patterns stay literal; expanded against the checkout they would miss new files.
 set -f
 allow=("<path glob>")
@@ -1048,6 +1055,15 @@ edit() {
   elif git ls-remote --exit-code -q "$remote" "refs/heads/$branch" > /dev/null; then
     block "$branch exists without an open PR"
   fi
+  # A dry run goes on, so the smoke run exercises the edit.
+  if [ -z "$pr" ] && [ "$red_base" = skip ] && [ "${FACTORY_DRY_RUN:-0}" != 1 ]; then
+    case $(ci_state "$start" || :) in
+      FAILURE | ERROR)
+        printf '\nskipped: base-red: CI failed on %s at %s; no edit.\n' "$ref" "$start" | tee -a "$report_md"
+        run_outcome=skipped run_reason=base-red
+        exit 0 ;;
+    esac
+  fi
   mkdir "$check"
   git worktree add -q --detach "$work" "$start"
   cp "$report_md" "$check/report.md"
@@ -1163,7 +1179,7 @@ diff_gate() {
 }
 
 gates() {
-  local r m rc c tests=() grown=() deleted=() guarded=() seen=$'\n'
+  local r m rc c before tests=() grown=() deleted=() guarded=() seen=$'\n'
   changed=() added_to=() refactors=()
   ! git diff --quiet "$start" "$commit" || block "empty diff"
   # Pushing $commit publishes every intermediate tree too.
@@ -1205,6 +1221,14 @@ gates() {
   scope_gate
   own run_tests "$work" > "$out/$day-tests.log" 2>&1 ||
     block "tests failed, exit $?"
+  if [ -n "$check_cmd" ]; then
+    before=$(tracked_state)
+    own run_check "$work" > "$out/$day-check.log" 2>&1 ||
+      block "check recipe failed, exit $? (typecheck, lint or format; $out/$day-check.log)"
+    r=$(tracked_state)
+    r=$(git -C "$work" diff --name-only --no-renames "$before" "$r" | tr '\n' ' ')
+    [ -z "$r" ] || block "check recipe modified tracked files: ${r% }"
+  fi
   refactor_tests
   r=$(( (${#changed[@]} > 0) + (${#added_to[@]} > 0) ))
   [ "$r" = 0 ] || ! declare -F reserve > /dev/null || reserve "$r"
@@ -1218,7 +1242,7 @@ gates() {
     git worktree add -q --detach "$view/old" "$commit"
     git -C "$view/old" checkout -q "$start" -- "${changed[@]}"
     rc=0
-    own run_tests "$view/old" > "$view/old.log" 2>&1 || rc=$?
+    own run_tests "$view/old" > "$out/$day-old-tests.log" 2>&1 || rc=$?
     { printf '## Modifies existing tests\n\nNeeds human approval.\n\n'
       clip 50 < "$view/reasons.md"
       if [ "$rc" = 124 ]; then
@@ -1226,8 +1250,7 @@ gates() {
       elif [ "$rc" = 0 ]; then
         printf '\nOld tests still pass on the new code: test edit not needed for this fix, review closely.\n'
       else
-        printf '\nOld tests fail on the new code (exit %s): change needed.\n\n' "$rc"
-        tail -n 20 "$view/old.log" | clip 20 | sed 's/^/    /'
+        printf '\nOld tests fail on the new code (exit %s): change needed. Log: `%s` on the runner.\n' "$rc" "${out#"$PWD/"}/$day-old-tests.log"
       fi
       [ ${#deleted[@]} = 0 ] || printf '\nDeleted: %s\n' "${deleted[@]}"
       printf '\nChanged test lines:\n\n'

@@ -29,12 +29,21 @@ in `Known gaps`, mark phase 4 unavailable and continue with phases 5 and 6; neve
    or the CI test job ran them. Name the env vars and services it needs. `automate-factory` runs
    it unchanged in new worktrees as its test gate. If no such line can be established, record
    `unavailable: <reason>`; never record the bare test script as the recipe.
-6. **Teardown**: stop only what you started (by PID, container or compose project name, never by
+6. **Check recipe**, optional: the repo's typecheck, lint and format-check commands from phase 1,
+   joined with `&&` after the same install command, check-only (`--check`, never `--fix`,
+   `--write` or another flag that rewrites files: a check that changes a tracked file fails the
+   `automate-factory` gate). Prove it: run it once in a fresh worktree of the
+   recorded SHA (`git worktree add --detach <dir under .factory/tmp> <sha>`, removed after). A
+   command that fails there is left out and recorded `unavailable: fails at <sha>`: the code as it
+   stands does not pass it, so gating on it would block every run. With none left, or none in
+   the repo, the line is `none`; `none`, `unavailable` and a missing line all mean no check gate. Never fold these into the test recipe: `automate-factory` also
+   runs that one on new tests against the base and old tests against new code as evidence.
+7. **Teardown**: stop only what you started (by PID, container or compose project name, never by
    process name). Remove scratch data. Confirm the ports are free.
 
 ## When start or readiness fails
 
-Run step 6 for everything started so far, then stop. Report the failed command or readiness
+Run step 7 for everything started so far, then stop. Report the failed command or readiness
 check, its output
 (trimmed to the error, credentials and connection strings redacted), and what you checked.
 Propose fixes as diffs or commands, and apply none without the user's confirmation. Record the
@@ -44,4 +53,4 @@ failure in the profile's `Run` section so phase 4 does not start against a broke
 
 The profile's `Run` section: prerequisites, isolation choices, start commands in order, the
 readiness check and what it proved, teardown commands, timings (cold start, ready), the test
-recipe, and known gaps.
+recipe, the check recipe, and known gaps.

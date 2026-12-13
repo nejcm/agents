@@ -67,6 +67,9 @@ SkillsBench, which is worse than no skill at all.
 | 6 | Cost forecast before an entry is enabled: smoke-run cost × schedule frequency, or past runs of the entry, compared with `weekly_usd`; `gh aw forecast` does this [3] | open |
 | 7 | Flake-aware feedback: known flaky tests count as advisory in CI-reading entries [18] | needs flaky-tests |
 | 8 | Stop-point setting per triage entry (root cause, plan, draft PR), as in Seer [13] | write levels mostly cover it |
+| 9 | Merge only when named required checks pass on the exact head: the merge rule reads the rollup `SUCCESS` only (`safety.md` Merge levels), which a repo with optional or missing checks also reaches | open |
+| 10 | Property-based and fixture tests for the gate and manifest-classification logic (`diff_gate`, `deps_py`, `tests_re`, lockfile and generated-file patterns) | open |
+| 11 | Mutation testing for daily-test-coverage PRs: scoped to the changed paths, bounded in time, killed mutants compared with the base; possible now that the coverage SHA is pinned | open |
 
 ### Catalog candidates
 
@@ -77,9 +80,28 @@ SkillsBench, which is worse than no skill at all.
 | 3 | flaky-tests (new) | schedule | report → draft-pr | Detects flaky tests from CI history without a model and keeps a ledger. A fix must show a measured drop in failure rate; skipping or deleting a test is human-only [16][18]. |
 | 4 | new-error-triage watch mode (upgrade) | watch | unchanged | Fires within minutes of a new error group instead of once a day [13]. |
 | 5 | post-merge verify (new) | changes, post-merge or deploy | report | Runs `verify-<app>` smoke flows and reports go or no-go. |
-| 6 | stale-cleanup (new) | weekly | report → draft-pr | A deterministic detector (flag age, knip, vulture) picks candidates; the model removes one per draft PR. DoorDash had 45 of 50 flag-removal PRs approved, at $4.79 each [27]. |
+| 6 | stale-cleanup (new) | weekly | report → draft-pr | Report first: a deterministic detector (flag age, knip, vulture) lists candidates. A draft deletion, one per PR, only for private code with corroborating evidence; never public exports, registrations, reflection or serialization targets, migrations, plugin entry points or generated code. A flag needs rollout evidence (fully on, for how long) before removal. DoorDash had 45 of 50 flag-removal PRs approved, at $4.79 each [27]. |
 | 7 | backlog-sweep (upgrade to issue-pipeline) | weekly | report → comment | Finds duplicates, issues already fixed and stale issues. Issue text is untrusted. |
 | 8 | release-notes draft (upgrade to weekly-digest) | weekly | report | Collection is deterministic and the model writes the prose. Version bumping stays deterministic [30]. |
+| 9 | fuzz (new) | weekly | report | Reads CI fuzz results first (crashes, corpus growth). Local fuzzing needs its own isolated environment (no network, no credentials, bounded CPU, memory, disk and time), which is beyond the current safety boundary, so it waits for that. |
+| 10 | mutation-report (new) | weekly | report | Reads existing mutation reports first (CI artifacts); surviving mutants on recently changed paths, riskiest first. Running a mutation tool is core change 11. |
+
+Not a scheduled entry: property tests. They are written attended, through `guardrails` and
+`testing-best-practices`; no scheduled run generates them.
+
+### Guardrails skill
+
+`guardrails` adopts one enforcement tool per confirmed diff (pinned version, native baseline,
+negative control, advisory CI step). First slice: knip.
+
+| # | Slice | Status |
+|---|---|---|
+| 1 | knip with native bulk suppressions (JS/TS) | done, untested on a real repo |
+| 2 | ESLint bulk suppressions | next |
+| 3 | vulture (Python dead code; its baseline mechanism to be verified against its docs) | next |
+| 4 | Legacy-API rules: deprecated-symbol rules and import or API bans, per `guardrails/references/adopt.md` | later |
+| 5 | Shared inventory script for detection | deferred until a second ecosystem shows what is reusable |
+| 6 | Scheduled entries that maintain an adopted tool (prune baselines, propose promotion) | later |
 
 Some of these jobs need a deterministic tool in CI, not an agent:
 

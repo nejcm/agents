@@ -93,11 +93,11 @@ class RunShTest(unittest.TestCase):
             f.write(text)
 
     def run_entry(self, level, scen="plain", dry=False, skills="", post="", main="", extra=None, allow="*", dep_files="0",
-                  weekly="", models="", minutes="1", subs=()):
+                  weekly="", models="", minutes="1", subs=(), check=""):
         with open(RUN_SH) as f:
             script = f.read()
         for k, v in {"<base>": "main", "<owner/repo>": "o/r", "<turns>": "5", "<minutes>": minutes,
-                     "<level>": level, "<remote url>": self.remote, "<test command>": "sh tests/a_test.sh",
+                     "<level>": level, "<remote url>": self.remote, "<test command>": "sh tests/a_test.sh", "<check command>": check,
                      "<path glob>": allow, "<weekly usd>": weekly}.items():
             script = script.replace(k, v)
         for old, new in (("skills=()", f"skills=({skills})"), (MODELS, models if "=(" in models else f"declare -A models=({models})" if models else ""), ("post() { :; }", post),
@@ -120,7 +120,7 @@ class RunShTest(unittest.TestCase):
             return f.read().splitlines()
 
     def gh_writes(self):
-        return [c for c in self.calls() if c.startswith("gh ") and not c.startswith("gh pr list")]
+        return [c for c in self.calls() if c.startswith("gh ") and not c.startswith(("gh pr list", "gh api graphql"))]
 
     def remote_heads(self):
         return self.git("--git-dir", self.remote, "for-each-ref", "--format=%(refname)", "refs/heads")
@@ -166,6 +166,69 @@ class RunShTest(unittest.TestCase):
         creates = [c for c in self.gh_writes() if c.startswith("gh pr create")]
         self.assertEqual(len(creates), 1)
         self.assertIn("--draft", creates[0])
+
+    def test_check_recipe_gates_the_candidate_after_the_tests(self):
+        r = self.run_entry("draft-pr", check="test -f src/w")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.remote_heads().split(), ["refs/heads/factory/e"])
+        self.git("--git-dir", self.remote, "update-ref", "-d", "refs/heads/factory/e")
+        os.remove(self.log)
+        r = self.run_entry("draft-pr", check="cat tests/ran; echo lint-error; exit 3", subs=[
+            ('test_cmd="sh tests/a_test.sh"', 'test_cmd="sh tests/a_test.sh && echo tests-first > tests/ran"')])
+        self.assert_blocked(r, "check recipe failed, exit 3")
+        with open(f"{self.repo}/.factory/reports/e/{datetime.date.today()}-check.log") as f:
+            self.assertEqual(f.read(), "tests-first\nlint-error\n")
+        r = self.run_entry("draft-pr", check="echo fixed > src/v; echo fixed > src/w; echo x > untracked")
+        self.assert_blocked(r, "check recipe modified tracked files: src/v src/w\n")
+
+    def test_check_recipe_may_not_rewrite_or_restore_a_file_the_tests_dirtied(self):
+        dirty = [('test_cmd="sh tests/a_test.sh"', 'test_cmd="sh tests/a_test.sh && echo dirty > src/v"')]
+        for check in ("echo fixed > src/v", "git checkout -- src/v"):
+            with self.subTest(check=check):
+                r = self.run_entry("draft-pr", check=check, subs=dirty)
+                self.assert_blocked(r, "check recipe modified tracked files: src/v\n")
+        r = self.run_entry("draft-pr", check="grep -q dirty src/v", subs=dirty)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_check_recipe_runs_once_per_candidate_whatever_the_test_runs(self):
+        self.second_test()
+        r = self.run_entry("pr", scen="do", check=f"echo x >> {self.tmp.name}/checks", extra={
+            "DO": "echo 2 > src/w; echo 2 > src/v; echo 'grep -qx 2 src/v' > tests/a_test.sh; echo 'test -f src/w' >> tests/b_test.sh",
+            "SAY": "test-change: tests/a_test.sh: src/v now holds 2"})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Old tests fail on the new code (exit 1)", self.body())
+        with open(f"{self.tmp.name}/checks") as f:
+            self.assertEqual(f.read(), "x\n")
+
+    def test_test_output_stays_in_the_local_log(self):
+        self.second_test("echo DB_PASSWORD=hunter2; test ! -f src/w\n")
+        r, _, _ = self.edit_run("rm tests/b_test.sh", "test-change: tests/b_test.sh: covered elsewhere")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        log = f".factory/reports/e/{datetime.date.today()}-old-tests.log"
+        self.assertIn(f"Old tests fail on the new code (exit 1): change needed. Log: `{log}` on the runner.\n", self.body())
+        with open(f"{self.repo}/{log}") as f:
+            self.assertIn("hunter2", f.read())
+        with open(f"{self.repo}/.factory/reports/e/{datetime.date.today()}-test-change.md") as f:
+            self.assertNotIn("hunter2", self.body() + f.read() + "".join(self.calls()))
+
+    def test_red_base_skips_the_edit(self):
+        edits = lambda: [c for c in self.calls() if c.startswith("claude ") and "--restricted" not in c]
+        for state in ("FAILURE", "ERROR"):
+            r = self.run_entry("draft-pr", extra={"CI": state})
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("skipped: base-red: CI failed on main", r.stdout)
+            self.assertEqual(edits() + self.gh_writes(), [])
+            self.assertEqual(self.remote_heads(), "")
+            self.assertEqual((self.records()[-1]["outcome"], self.records()[-1]["reason"]), ("skipped", "base-red"))
+        r = self.run_entry("report", extra={"CI": "FAILURE"})
+        self.assertEqual(self.records()[-1]["outcome"], "completed")
+        for kw in (dict(extra={"CI": "PENDING"}), dict(extra={"CI": "error"}), dict(extra={"CI": "FAILURE"}, dry=True),
+                   dict(extra={"CI": "FAILURE"}, subs=[("red_base=skip", "red_base=allow")])):
+            os.remove(self.log)
+            r = self.run_entry("draft-pr", **kw)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(len(edits()), 1, kw)
+            self.git("--git-dir", self.remote, "update-ref", "-d", "refs/heads/factory/e") if not kw.get("dry") else None
 
     def test_local_overlays_reach_analyze_and_edit_before_the_record_format(self):
         self.write(".factory/automations/e.judge.local.md", "overlay-judge\n")
@@ -524,6 +587,16 @@ print(json.dumps({"type": "result", "subtype": "success", "result": r, "num_turn
                 self.assert_disclosed(r, labels, creates, "factory:dependency")
                 self.git("--git-dir", self.remote, "branch", "-qD", "factory/e")
                 open(self.log, "w").close()
+
+    def test_retro_allowlist_admits_skill_instructions_but_no_script_inside_a_skill_dir(self):
+        allow = 'AGENTS.md" "skills/*/SKILL.md" "skills/*/references/*.md'
+        for do in ("echo 'exit 0' > skills/other/scripts/check.sh", "echo 'exit 0' > skills/other/check.sh"):
+            with self.subTest(do=do):
+                r = self.run_entry("draft-pr", scen="do", allow=allow, extra={"DO": "mkdir -p skills/other/scripts; " + do})
+                self.assert_blocked(r, do.split("> ")[1] + " outside the allowlist\n")
+        r = self.run_entry("draft-pr", scen="do", allow=allow, extra={
+            "DO": "mkdir -p skills/other/references; echo x >> skills/other/SKILL.md; echo x > skills/other/references/a.md"})
+        self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_narrow_entries_cannot_edit_manifests_or_lockfiles(self):
         self.commit_file("package.json", '{"dependencies": {}}\n')

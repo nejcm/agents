@@ -421,6 +421,13 @@ class Select(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.select(verdicts, items, extra=["--trust", "../x"])
 
+    def test_base_red_defers_new_bugs_without_a_cap_or_feature_slot(self):
+        day = "2026-11-0%dT08:00:00Z"
+        items = {str(n): gh_item(n, day % n) for n in range(1, 4)}
+        verdicts = [("1", "new-bug", "a", "none"), ("2", "fixed", "a", "#9"), ("3", "new-bug", "b", "none")]
+        got = self.select(verdicts, items, cap=1, extra=["--trust", "#", "--base-red", "--skip", "3=pr-exists"])
+        self.assertEqual(got, [["1", "a", "base-red"], ["2", "a", "verify", "#9"], ["3", "b", "pr-exists"]])
+
     def test_fixed_needs_a_pr_or_sha_ref_and_counts_toward_the_cap(self):
         day = "2026-11-0%dT08:00:00Z"
         items = {str(n): gh_item(n, day % n) for n in range(1, 8)}

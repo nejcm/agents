@@ -163,7 +163,8 @@ class CodexRunTest(unittest.TestCase):
                 self.assertEqual(self.remote_heads().split(), [])
 
     def test_openai_and_google_keys_are_refused_outgoing_and_redacted_in_the_record(self):
-        for key in ("sk-proj-" + "a1B2" * 6, "sk-" + "Z9y8" * 12, "AIza" + "Q7_-" * 9):
+        for key in ("sk-proj-" + "a1B2" * 6, "sk-" + "Z9y8" * 12, "AIza" + "Q7_-" * 9, "ghs_" + "a1B2" * 9,
+                    "github_pat_" + "a1B2_" * 5, "ghs_123456_" + "eyJa1B2" * 4 + "." + "c3D4_-" * 5 + "." + "e5F6" * 6):
             with self.subTest(key=key[:8]):
                 self.fresh()
                 self.json_claude(f"did it {key}\nscope: minimal\nedit: outcome=changed")
@@ -176,6 +177,7 @@ class CodexRunTest(unittest.TestCase):
                 with open(f"{self.repo}/.factory/reports/runs.jsonl") as f:
                     line = f.readlines()[-1]
                 self.assertNotIn(key[:12], line)
+                self.assertNotIn(key[-12:], line)
                 self.assertIn("[redacted]", line)
 
     def test_read_and_write_stages_get_their_mapped_flags(self):

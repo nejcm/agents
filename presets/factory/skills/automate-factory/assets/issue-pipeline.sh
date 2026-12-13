@@ -133,11 +133,11 @@ red_green() {
   reserve 1
   git worktree add -q --detach "$item/red" "$start"
   git -C "$item/red" checkout -q "$commit" -- "${added[@]}"
-  own run_tests "$item/red" > "$item/red.log" 2>&1 || rc=$?
+  own run_tests "$item/red" > "$out/$day-red.log" 2>&1 || rc=$?
   case $rc in
     0) red="New tests pass on base: they do not capture the bug, review closely." ;;
     124) red="New tests timed out on base after $minutes minutes: no evidence." ;;
-    *) red="New tests fail on base (exit $rc) and pass on the fix." ;;
+    *) red="New tests exit $rc on base and pass on the fix. A missing import or compile error also exits nonzero: \`${out#"$PWD/"}/$day-red.log\` on the runner tells them apart." ;;
   esac
 }
 
@@ -171,7 +171,7 @@ body() {
   printf '\n## Spec\n\n'; nest < "$item/spec.md"
   printf '\n## Reproduction\n\n'; clip 60 < "$item/repro.md" | nest
   printf '\n## Root cause and fix\n\n'; clip 60 < "$item/fix.md" | nest
-  printf '\n## Tests\n\nGates passed on the fix: allowlist, deny list, size ceiling, scope and the test command.\n%s\n' "$red"
+  printf '\n## Tests\n\nGates passed on the fix: allowlist, deny list, size ceiling, scope and the test command%s.\n%s\n' "${check_cmd:+, then the check recipe}" "$red"
   printf '\n## Verification\n\n'; clip 60 < "$item/verify.md" | nest
   case $merge_level in
     draft) printf '\n## Shadow review\n\nAdvisory; nothing merges on it.\n' ;;
@@ -197,8 +197,8 @@ weakened tests."
   git archive "$commit" | tar -x -C "$d/repo"
   cp "$item/spec.md" "$d/input/spec.md"
   git diff "$start" "$commit" > "$d/input/diff.patch"
-  { printf 'Gates passed: allowlist, deny list, size ceiling, scope %s, test-change and dependency rules, the test command.\n%s\n\n' \
-      "$scope" "$red"
+  { printf 'Gates passed: allowlist, deny list, size ceiling, scope %s, test-change and dependency rules, the test command%s.\n%s\n\n' \
+      "$scope" "${check_cmd:+, then the check recipe}" "$red"
     cat "$item/deps.md"; [ ! -e "$item/section.md" ] || cat "$item/section.md"
     printf '## Verification\n\n'; cat "$item/verify.md"; } > "$d/input/evidence.md"
   prompt="Review the change in input/diff.patch against the spec in input/spec.md; repo/ is the code at the
@@ -642,8 +642,8 @@ revert_item() {
     FAILURE | ERROR) ;;
     *) return 0 ;;
   esac
-  # The revert's gates run the test command twice at most: the fix and, for reverted tests, the old ones.
-  time_for $((2 * minutes)) || { echo "land: $1 $2 revert waits for a run with time for its tests." | tee -a "$report"; return; }
+  # The revert's gates run the test command twice at most (the fix and, for reverted tests, the old ones), then the check.
+  time_for $(((2 + checks) * minutes)) || { echo "land: $1 $2 revert waits for a run with time for its tests." | tee -a "$report"; return; }
   try revert_pr "$1" "$2" "$m" < /dev/null
   [ ! -s "$runview/revert-$1/pr-url" ] || u=$(tail -n 1 "$runview/revert-$1/pr-url")
   s=$(git ls-remote "$remote" "refs/heads/factory/revert-$1" | cut -f1) || s=""
@@ -715,7 +715,7 @@ fates() {
 }
 
 pipeline() {
-  local id feature why fref o r u p sel=() skip=() more started="" halt=""
+  local id feature why fref o r u p sel=() skip=() more started="" halt="" checks=$((${#check_cmd} > 0))
   local -A clear=()
   runview=$view report=$out/$day.md start=$(git rev-parse "$ref")
   [[ $cap =~ ^[1-9][0-9]*$ ]] || block "cap $cap is not a positive whole number"
@@ -735,13 +735,16 @@ pipeline() {
   for p in ${trust[@]+"${trust[@]}"}; do sel+=(--trust "$p"); done
   [ -z "$label" ] || sel+=(--label "$label")
   [ "$verify_fixed" = on ] || sel+=(--no-verify)
-  # Items with a PR or branch already are skipped before selection, so they take no feature slot or cap.
+  if [ "$flow" = fix ] && [ "$red_base" = skip ] && [ "${FACTORY_DRY_RUN:-0}" != 1 ]; then
+    case $(ci_state "$start" || :) in FAILURE | ERROR) sel+=(--base-red) ;; esac
+  fi
+  # Items with a PR or branch already, and fix items on a red base, take no feature slot or cap.
   while :; do
     python3 -I "$view/skills/fix-issues/scripts/check_items.py" --select "$report" "$view/input/items" "$cap" \
       ${sel[@]+"${sel[@]}"} ${skip[@]+"${skip[@]}"} > "$view/select.tsv"
     more=""
     while IFS=$'\t' read -r id feature why fref; do
-      [[ $why =~ ^(fix|verify)$ ]] && [ -z "${clear[$id]:-}" ] || continue
+      [[ $why =~ ^(fix|verify|base-red)$ ]] && [ -z "${clear[$id]:-}" ] || continue
       r=$(published "$id") || r=""
       if [ -n "$r" ]; then skip+=(--skip "$id=$r") more=1; else clear[$id]=1; fi
     done < "$view/select.tsv"
@@ -750,15 +753,15 @@ pipeline() {
   mkdir "$view/outcomes"
   printf '\n## Pipeline\n\n' >> "$report"
   [ "${FACTORY_DRY_RUN:-0}" = 1 ] || { land; try fates < /dev/null; }
-  grep -qE $'\t(fix$|verify\t)' "$view/select.tsv" || echo "pipeline: no candidates" | tee -a "$report"
+  grep -qE $'\t(fix$|base-red$|verify\t)' "$view/select.tsv" || echo "pipeline: no candidates" | tee -a "$report"
   while IFS=$'\t' read -r id feature why fref; do
     u=none
     case $why in
       fix | verify)
         if [ -n "$halt" ]; then o=deferred r=$halt
         elif [ -e .factory/pause ]; then o=deferred r=paused
-        # Three stages, the test command, the reviewers and the spec-writer, each at its timeout.
-        elif ! time_for $(((4 + ${#reviewers[@]}) * minutes + 5)); then o=deferred r=run-time
+        # Three stages, the test command, the check, the reviewers and the spec-writer, each at its timeout.
+        elif ! time_for $(((4 + checks + ${#reviewers[@]}) * minutes + 5)); then o=deferred r=run-time
         elif [ -n "$started" ] && [ "${FACTORY_DRY_RUN:-0}" = 1 ]; then o=deferred r=dry-run
         elif ! (ledgers); then halt=ledger o=deferred r=ledger
         else
@@ -768,7 +771,7 @@ pipeline() {
           [[ ! $r =~ ^(runner-error|model-unavailable)$ ]] || halt=$r
           [ "${FACTORY_DRY_RUN:-0}" != 1 ] || { echo "dry run: $id $o $r"; o=deferred r=dry-run u=none; }
         fi ;;
-      same-feature | cap) o=deferred r=$why ;;
+      same-feature | cap | base-red) o=deferred r=$why ;;
       *) o=skipped r=$why ;;
     esac
     echo "pipeline: id=$id outcome=$o reason=$r pr=$u" | tee -a "$report"

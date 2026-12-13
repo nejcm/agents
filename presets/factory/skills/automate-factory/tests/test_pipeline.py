@@ -84,7 +84,7 @@ else:
         if s.get("instructions"):
             put(s["instructions"], "always\n")
         if s.get("test") == "red":
-            put(f"tests/{i}_test.sh", f"test -f src/{i}\n")
+            put(f"tests/{i}_test.sh", f"test -f src/{i} || {{ printf 'DB_PASSWORD=RAW-%s\\n' ISSUE-TEXT; exit 1; }}\n")
         elif s.get("test") == "green":
             put(f"tests/{i}_test.sh", "true\n")
         if s.get("pause"):
@@ -258,7 +258,7 @@ class PipelineTest(unittest.TestCase):
     def run_pipeline(self, items, trust=("#",), label="", agent=None, dry=False, extra_fetch="", main="",
                      report_extra="", cap="3", flow="fix", verify_fixed="on", merge_level="draft",
                      reviewers="claude:sonnet", needs_human=None, run_minutes="240", models="", skills="",
-                     stage_skills="", extra_skills="", subs=()):
+                     stage_skills="", extra_skills="", subs=(), check=""):
         report = "".join(f"## {i}\n\nx\n\nfix-issues: id={i} verdict={v.get('verdict', 'new-bug')} "
                          f"feature={v.get('feature', 'a')} ref={v.get('ref', 'none')}\n\n" for i, v in items.items())
         with open(self.env["REPORT"], "w") as f:
@@ -268,7 +268,7 @@ class PipelineTest(unittest.TestCase):
         with open(test_run.RUN_SH) as f:
             script = f.read()
         for k, v in {"<base>": "main", "<owner/repo>": "o/r", "<turns>": "5", "<minutes>": "1",
-                     "<level>": "draft-pr", "<remote url>": self.remote, "<test command>": "sh tests/run_all.sh",
+                     "<level>": "draft-pr", "<remote url>": self.remote, "<test command>": "sh tests/run_all.sh", "<check command>": check,
                      "<path glob>": "*", "<weekly usd>": ""}.items():
             script = script.replace(k, v)
         with open(PIPELINE_SH) as f:
@@ -331,7 +331,7 @@ class PipelineTest(unittest.TestCase):
 
     def gh_writes(self):
         return [c for c in self.calls() if c.startswith("gh ")
-                and not re.match(r"gh (issue list|issue view|pr list|pr view) ", c)]
+                and not re.match(r"gh (issue list|issue view|pr list|pr view|api graphql) ", c)]
 
     def rows(self, name):
         p = f"{self.fx}/{name}"
@@ -504,12 +504,66 @@ sys.exit(1 if spec else p.returncode)
 
     def test_red_green_line(self):
         self.gh_state({1: {}, 2: {}}, [])
-        r = self.run_pipeline({"1": {"feature": "a", "test": "red"}, "2": {"feature": "b", "test": "green"}})
+        r = self.run_pipeline({"1": {"feature": "a", "test": "red"}, "2": {"feature": "b", "test": "green"}}, check="true")
         self.assertEqual(r.returncode, 0, r.stderr)
         bodies = {p["head"]: p["body"] for p in self.gh()["prs"]}
-        self.assertIn("New tests fail on base (exit 1) and pass on the fix.", bodies["factory/fix-1"])
+        log = f".factory/reports/fix-issues/items/1/{datetime.date.today()}-red.log"
+        self.assertIn("scope and the test command, then the check recipe.\nNew tests exit 1 on base and pass on the fix. "
+                      f"A missing import or compile error also exits nonzero: `{log}` on the runner tells them apart.\n",
+                      bodies["factory/fix-1"])
+        self.assertNotIn("fail on base", bodies["factory/fix-1"])
+        with open(f"{self.repo}/{log}") as f:
+            self.assertEqual(f.read(), "DB_PASSWORD=RAW-ISSUE-TEXT\n")
+        self.assertNotIn("RAW-ISSUE-TEXT", json.dumps(self.gh()))
+        self.assertEqual([x["raw"] for x in self.reviews()], [False, False])
         self.assertIn("New tests pass on base: they do not capture the bug, review closely.",
                       bodies["factory/fix-2"])
+
+    def test_red_base_defers_fix_items_before_any_stage(self):
+        self.gh_state({1: {}}, [], ci={self.git("-C", self.repo, "rev-parse", "main").strip(): "FAILURE"})
+        r = self.run_pipeline({"1": {}})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.outcome("1"), ("deferred", "base-red", "none"))
+        self.assertEqual(self.stage_calls() + self.spec_calls() + self.gh_writes(), [])
+        r = self.run_pipeline({"1": {}}, subs=[("red_base=skip", "red_base=allow")])
+        self.assertEqual(self.outcome("1")[0], "fixed")
+
+    def test_red_base_defers_only_the_fix_items_of_a_mixed_queue(self):
+        sha = self.fix_commit()
+        self.push_main()
+        self.gh_state({1: {}, 2: {}}, [], ci={sha: "ERROR"})
+        r = self.run_pipeline({"1": {"feature": "a"}, "2": {"feature": "b", "verdict": "fixed", "ref": sha[:7]}})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.outcome("1"), self.outcome("2")), (("deferred", "base-red", "none"), ("fixed", "linked", "none")))
+        self.assertEqual((self.stage_calls("1"), len(self.stage_calls("2", "verify"))), ([], 1))
+
+    def red_base_verify_still_runs(self, feature):
+        sha = self.fix_commit()
+        self.push_main()
+        self.gh_state({1: {}, 2: {}}, [], ci={sha: "FAILURE"})
+        r = self.run_pipeline({"1": {"feature": "a"}, "2": {"feature": feature, "verdict": "fixed", "ref": sha[:7]}}, cap="1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.outcome("1"), self.outcome("2")), (("deferred", "base-red", "none"), ("fixed", "linked", "none")))
+        self.assertEqual((self.stage_calls("1"), len(self.stage_calls("2", "verify"))), ([], 1))
+
+    def test_red_base_fix_items_take_no_cap_slot_from_verify_items(self):
+        self.red_base_verify_still_runs("b")
+
+    def test_red_base_fix_items_take_no_feature_slot_from_verify_items(self):
+        self.red_base_verify_still_runs("a")
+
+    def test_a_failing_check_recipe_stops_before_verify_review_and_publish(self):
+        self.gh_state({1: {}}, [])
+        r = self.run_pipeline({"1": {}}, check="echo lint-error; exit 3", merge_level="ready",
+                              reviewers="claude:sonnet claude:opus")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("gate: check recipe failed, exit 3", r.stderr)
+        self.assertEqual(self.outcome("1"), ("blocked", "gates", "none"))
+        self.assertEqual(self.stage_calls("1", "verify") + self.pr_creates(), [])
+        self.assertFalse(os.path.exists(self.log + ".review"))
+        self.assertEqual((self.remote_heads(), self.gh()["prs"], "ready" in self.gh()), ("", [], False))
+        with open(f"{self.fx}/items/1/{datetime.date.today()}-check.log") as f:
+            self.assertEqual(f.read(), "lint-error\n")
 
     def test_a_test_added_to_an_existing_file_is_red_green_evidence_not_a_test_change(self):
         self.gh_state({1: {}}, [])
@@ -517,7 +571,7 @@ sys.exit(1 if spec else p.returncode)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.outcome("1")[0], "fixed")
         [pr] = self.gh()["prs"]
-        self.assertIn("New tests fail on base (exit 1) and pass on the fix.", pr["body"])
+        self.assertIn("scope and the test command.\nNew tests exit 1 on base and pass on the fix.", pr["body"])
         self.assertNotIn("Modifies existing tests", pr["body"])
         self.assertNotIn("No test added", pr["body"])
 
