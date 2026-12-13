@@ -29,12 +29,13 @@ phase table is the phase state, not your memory or a summary.
    it to delegates by path. The plan keeps one roles-and-caps block (model per
    role, one review cap value), edited in place when the user changes it, never
    appended to. After approval, append this run block to the plan file
-   verbatim and update the table after each step, so the gate survives
+   verbatim, with the path filled in, and update the table after each step, so the gate survives
    compaction even when this skill's text does not:
 
    ```markdown
    ## Run state
-   Per phase: build → review loop until Clean → Verifier runs `Live:` (or
+   Before every dispatch and commit, re-read this file and <absolute path of
+   this staged.md>. Per phase: build → review loop until Clean → Verifier runs `Live:` (or
    record skip reason) → commit. No cell may be filled from memory.
 
    | Phase | Build SHA | Clean-review SHA | Verify report or skip reason | Commit SHA |

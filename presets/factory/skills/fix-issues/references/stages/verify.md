@@ -14,7 +14,8 @@ fix, also `repro.md`.
 ## Steps
 
 The check is `repro.md`'s steps as written, or for an existing fix the spec's steps through the
-feature's journey. Every run of it: bring up the export with the verify skill's launch and the
+feature's journey. Before the first run, name the correct and the broken final state from the
+spec; an expected dialog, loading state or setup step is not the broken state. Every run of it: bring up the export with the verify skill's launch and the
 `Run` recipe's isolation, confirmed from stable markers, not window order or a title; drive the
 real surface, where state inspection may confirm but never forces a state; capture each final
 state (screenshot, output, log excerpt) into `$evidence/`; reset state so the next run is

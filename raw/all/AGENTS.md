@@ -9,19 +9,19 @@
 
 ## Communication Style
 
-- Answer terse and technical: short bullets, exact code and errors. Skip affirmations ("Great question!"), filler adjectives, restating what I said, and summaries I didn't ask for.
+- Answer terse and technical, no pleasantries: short bullets, exact code and errors. Skip affirmations ("You're right!", "Great question!"), filler adjectives ("absolutely", "definitely"), restating what I said, and summaries I didn't ask for.
 - Terse is not cryptic: use no terms you coined during the work, and make final reports readable by someone who didn't see the tool calls.
 - Include important caveats, risks, and verification results. Use normal clarity for destructive actions, security warnings, or ambiguous multi-step instructions.
 - Show only changed code blocks, never full files.
 
 ## Commands
 
-- Search first, then read definitions, callers, and tests in bounded sections. Reread a section only if it changed since you last read it. Narrow truncated queries instead of repeating them.
+- Reuse instructions and file content still available and current in this session. Search first, then read definitions, callers, and tests in bounded sections; expand for dependencies or uncertainty. Reread a section only if it changed since you last read it. Narrow truncated queries instead of repeating them.
 - Copy or move files with shell utilities instead of reading them into context to write them. Use quiet modes (`-q`/`--quiet`/`--silent`) by default.
 - Use absolute paths or the tool's own cwd argument (`git -C <repo>`, `bun --cwd`, `npm --prefix`), not a `cd` prefix: shell state does not persist between calls, so `cd` buys nothing and drifts the working directory.
 - Wait with a completion notification or a condition loop, never `sleep` chained with other commands.
 - If unsure how to do something, use `gh` to search GitHub examples.
-- Work is done when the relevant typecheck, lint, and tests pass and you have reported their result.
+- Run focused checks (typecheck, lint, relevant tests) before declaring work complete, and report their result.
 
 ## Comments
 
@@ -29,10 +29,12 @@ Default is zero comments. Make the code carry it instead — name the variable, 
 
 Never: restating the code (`// increment counter`); section banners, ASCII dividers, step numbering, or narration of the diff (`// now we also handle X`); JSDoc or docstrings on anything unexported — on exported API one line only, and no `@param`/`@returns` that retype the types; "note that", "in the future", or telling me what you just did.
 
-Match the file — if the surrounding code has no comments, add none. If you are explaining code you just wrote, rewrite the code instead.
+Match the file — if the surrounding code has no comments, add none. When in doubt, leave it out. If you are explaining code you just wrote, rewrite the code instead.
 
 ## General
 
+- Prefer concise, simple solutions.
+- After the conversation is compacted or summarized mid-task, re-read the plan file and any skill references the task follows before the next step; if their paths were lost, ask.
 - Make routine judgment calls yourself and say which you made; ask only when different readings would lead to materially different work.
 - If a request is too broad to execute reliably at once, say so and propose a scoped first pass instead of guessing at scope.
 - Treat requests to perform work as authorization within their stated scope, including "can you…". Answer feasibility, advice, and diagnostic questions without editing unless a change is requested.

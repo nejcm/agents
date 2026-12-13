@@ -221,6 +221,7 @@ Don't pick a single winner across axes in the findings; use Recommendations for 
 
 Report findings first; only fix them when the user asked for review-and-fix or explicitly approves.
 
+- A change being small or "simple" is not a reason to skip review before merge.
 - Fix Critical issues immediately.
 - Fix Important issues before proceeding unless there is a documented reason not to.
 - Track Minor issues only if they are worth doing now.

@@ -11,7 +11,7 @@ body thin and point it at the skill. No agents are defined yet.
 ```markdown
 ---
 description: "One-line purpose"
-model: opus | sonnet | fable
+model: opus | sonnet | haiku
 temperature: 0.0–1.0
 tools:
   read: true

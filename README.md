@@ -30,7 +30,6 @@ The tree mirrors a global `~/.ulis/` source directory:
 | [`commands/`](./commands/) | OpenCode slash commands |
 | [`presets/`](./presets/) | Skill presets (see [Presets](#presets)) |
 | [`raw/`](./raw/) | Platform-native fragments copied verbatim into generated output |
-
 | [`tools/`](./tools/) | Build-time helper scripts |
 | [`tender/`](./tender/) | [tender](https://github.com/nejcm/agent-workflow) profile: task types and their instructions; not part of ULIS |
 

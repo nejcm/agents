@@ -13,8 +13,8 @@ handler, query, or side effect.
    shape). When the question is ambiguous, state your reading in one line and go on.
 2. **Orient**: read `AGENTS.md`/README, the manifest, and the layout to find the entry points
    (main, server bootstrap, route table, CLI dispatcher, job runner). An orientation question
-   ends here: report the entry points, the top-level modules and what each owns, the stack, and
-   the build and test commands.
+   ends here: report the entry points, the top-level modules and what each owns, the stack (data
+   store, auth, deploy target), and the build and test commands.
 3. **Search, then read**: grep for the route, command, event name, error text, or symbol; read
    each hit's definition and its callers in bounded sections.
 4. **Trace** hop by hop from the entry point, through middleware, DI wiring, config, event

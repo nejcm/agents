@@ -19,6 +19,6 @@ For each comment, take this action:
 
 Once this is done:
 
-- Add a lint rule to the repo's existing linter that bans new comments, and name which comments it still allows and why
+- Add a lint rule that bans new comments, to the repo's existing linter or, with none, in whatever way suits the repo best, and name which comments it still allows and why
 - Take a ratchet approach, assuming not all comments will be deleted this PR
 - Estimate for me how many lines of code we'll shed by deleting all comments
