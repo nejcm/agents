@@ -1,7 +1,7 @@
 # Adopt
 
 One tool, one gate, one confirmed diff. Every adopted gate meets the contract below; the
-commands come from the reference's verified section for the tool, else the tool is *unverified*
+commands come from the tool's verified reference, else the tool is *unverified*
 ([Invocation](../SKILL.md#invocation)). "The reference" below is the tool's category reference,
 or its current docs when the category has none.
 
@@ -28,7 +28,7 @@ or its current docs when the category has none.
 
 1. **Preconditions**: `git status --porcelain --untracked-files=no` is empty (else stop: the
    diff must hold only this change); the tool's source of commands is settled: a verified
-   section, or the current docs of an *unverified* tool, fetched now (unreachable: stop); the
+   reference, or the current docs of an *unverified* tool, fetched now (unreachable: stop); the
    profile's `Guardrails` line for it, if any, is reconciled with the tree first: the config and
    baseline files it names are in `HEAD` (`git cat-file -e HEAD:<file>`): `pending` becomes
    `adopted at <short SHA>`, then report the line and stop, unless the user asked to re-baseline
@@ -42,7 +42,7 @@ or its current docs when the category has none.
 4. **Install pinned and configure**, per the reference. The version is the latest stable one
    the package registry reports now, named to the user; never one from memory.
 
-   A tool without a verified section is not installed or run before the user confirms it. Stop
+   A tool without a verified reference is not installed or run before the user confirms it. Stop
    and show: the package name, its registry page URL, the exact version, the exact install
    command and the docs cited for it; wait for a yes (no: remove the worktree, record nothing).
    That install runs with lifecycle scripts off where the package manager has a flag for it:

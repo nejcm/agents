@@ -20,12 +20,12 @@ attended, one change per confirmed diff. Run from the target repo's root.
 
 | Category | For | Reference | Verified with |
 | --- | --- | --- | --- |
-| Dead code | unused files, exports, declarations and dependencies, any language | [`references/dead-code.md`](references/dead-code.md) | `knip` (JS/TS) |
+| Dead code | unused files, exports, declarations and dependencies, any language | [`references/dead-code.md`](references/dead-code.md) | `knip` (JS/TS), [`references/dead-code-knip.md`](references/dead-code-knip.md) |
 
-- A verified tool follows its section of the reference as written.
+- A verified tool follows its own reference as written.
 - Any other tool is *unverified*: every command, flag and file name comes from the tool's current
   docs, cited, and the result is reported `unverified` (in the reply and the profile line) until
-  it has run on a real repo. In a category with a reference (vulture, `deadcode`, Periphery) it
+  it has run on a real repo. In a category with a reference (vulture, `deadcode`, debride) it
   follows that reference's general part; with no reference, [adopt.md](references/adopt.md)'s
   contract alone.
 - Either way the negative control and the confirmed diff gate it: a tool that cannot meet the
@@ -48,11 +48,11 @@ Evidence, Other repos, Untrusted text), and other skills load per its
   profile's `Guardrails` section). The change to the repo is one proposed diff, applied after the
   user confirms it. No commit, push or PR unless the user asks at that step; branch protection
   and required checks are never changed, only proposed.
-- **Unverified tools**: a tool without a verified section is installed and run, even in the
+- **Unverified tools**: a tool without a verified reference is installed and run, even in the
   scratch worktree, only after the user confirms its package, registry URL, exact version and
   install command ([adopt.md](references/adopt.md#steps) step 4), with lifecycle scripts off
   where the package manager allows.
-- **Tool facts**: from a verified section here, else *unverified* ([Invocation](#invocation));
+- **Tool facts**: from a verified reference here, else *unverified* ([Invocation](#invocation));
   never guessed.
 - **Tests**: this skill adopts gates, it does not write tests. For test tooling (property-based,
   fuzzing, snapshot, mutation and the rest) load `testing-best-practices` by path as above and

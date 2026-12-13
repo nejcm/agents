@@ -1,8 +1,28 @@
 # Dead code
 
-Unused files, exports, declarations and dependencies, for any language. The general part holds
-for every tool; [Verified: knip (JS/TS)](#verified-knip-jsts) is the one tool run end to end.
-Any other tool is *unverified* ([Invocation](../SKILL.md#invocation)).
+Unused files, exports, declarations and dependencies, for any language. Detect the repo's
+languages first, then pick a tool per language. This file holds for every tool;
+[dead-code-knip.md](dead-code-knip.md) is the one tool run end to end, the worked example for
+JS/TS. Any other tool is *unverified* ([Invocation](../SKILL.md#invocation)).
+
+## Detect the stack
+
+Facts from the tree, not from the profile's `Stack` alone (it may be behind `HEAD`):
+
+1. **Languages**: count tracked source files by extension (`git ls-files | sed -n 's/.*\.//p' |
+   sort | uniq -c | sort -rn`), leaving out vendored, generated and fixture paths. A language
+   with only scripts or config files is not a target.
+2. **Projects**: each manifest is one project root (`package.json`, `pyproject.toml` or
+   `setup.cfg`, `go.mod`, `Cargo.toml`, `Package.swift`, `build.gradle(.kts)` or `pom.xml`,
+   `*.csproj` or `*.sln`, `Gemfile`, `composer.json`), and its workspace settings say whether
+   nested ones are one project or several.
+3. **Already running**: per project, a dead-code tool in the dev dependencies, its config file,
+   a script or a CI step that calls it, and the linter rules for unused imports and locals.
+   Credit those; a tool already gated in CI with a baseline is reported, not re-adopted.
+
+Report one line per language: share of source files, project roots, what already runs, and the
+tool proposed from [Choosing a tool](#choosing-a-tool) or `none found`. The user picks which to
+adopt; each is its own `guardrails adopt <tool>`.
 
 ## What the tool must find
 
@@ -22,16 +42,19 @@ monorepo with two languages is two adoptions.
 
 | Stack | Examples | Finds |
 | --- | --- | --- |
-| JS/TS | knip ([verified](#verified-knip-jsts)) | unused files, exports, dependencies |
+| JS/TS | knip ([verified](dead-code-knip.md)) | unused files, exports, dependencies |
 | Python | vulture; Ruff `F401`/`F841` cover imports and locals only | unused functions, classes, variables |
 | Go | `deadcode` (`golang.org/x/tools/cmd/deadcode`), staticcheck `U1000` | unreachable functions, unused identifiers |
 | Rust | the compiler's `dead_code` lint; cargo-machete or cargo-udeps | unused items; unused dependencies |
-| Swift | Periphery | unused declarations |
+| Swift | SwiftLint `unused_declaration` (`swiftlint analyze`); Periphery is commercial since 2026, its open-source repo archived | unused declarations |
 | Kotlin, Java | detekt, PMD unused-code rules | unused private members |
 | C# | Roslyn `IDE0051`, `IDE0052` | unused private members |
+| Ruby | debride | unused methods |
+| PHP | PHPStan with `shipmonk/dead-code-detector` | unused methods, constants, classes |
 
 Only the knip row was run here; the others are *unverified*. Any other stack: find the current
-tool the same way, or report none found.
+tool the same way, or report none found. Prefer a tool the repo can pin and run itself over a
+hosted or commercial service.
 
 ## Configure
 
@@ -55,8 +78,8 @@ real finding that later takes its place.
 
 ## Baseline
 
-- **Native suppressions** when the tool has a file it writes, checks and prunes (knip:
-  [below](#verified-knip-jsts)): commit it, gate on "no finding outside the file".
+- **Native suppressions** when the tool has a file it writes, checks and prunes (knip's
+  [`.knip-suppressions.json`](dead-code-knip.md#adopt)): commit it, gate on "no finding outside the file".
 - **No native file**: [adopt.md](adopt.md#contract)'s comparison. The gate writes one sorted line
   per finding, `<kind> <path> <symbol>` with no line number, and fails only on lines the base
   branch's committed list lacks (`comm -13 <base list> <current list>`).
@@ -88,7 +111,7 @@ control is unavailable; report it and stop.
 ## CI step
 
 Advisory, in the job that already installs dependencies ([adopt.md](adopt.md#steps) step 7).
-The general shape, of which the knip step below is the verified instance:
+The general shape, of which [knip's step](dead-code-knip.md#adopt) is the verified instance:
 
 1. run the gate command on the checkout;
 2. read the baseline as the base branch has it, and run the gate against that copy, so entries a
@@ -137,117 +160,6 @@ For the user, not run by this skill:
 
 ## Profile line
 
-The profile's [`Guardrails` line](../../setup-factory/references/profile.md), advisory, with
-`unverified` after the version for any tool but knip. knip's names baseline
-`.knip-suppressions.json`, step `"knip (advisory)"` and negative control exit codes `(0, 1, 0)`.
-
-## Verified: knip (JS/TS)
-
-For JS/TS repos (a `package.json` at the root); per-workspace baselines are not covered.
-Commands, flags and file names below are from <https://knip.dev> as read on 2026-12-13
-([getting started](https://knip.dev/overview/getting-started),
-[configuration](https://knip.dev/overview/configuration),
-[bulk suppressions](https://knip.dev/features/bulk-suppressions),
-[CLI](https://knip.dev/reference/cli),
-[reject new suppressions](https://knip.dev/guides/reject-new-suppressions),
-[CI](https://knip.dev/guides/using-knip-in-ci)). Recheck them when the installed major is not 6.
-
-Run live on 2026-12-13 with knip 6.55.0 (npm 11, pnpm 11.3, yarn 1.22, bun 1.4; GitHub-hosted
-`ubuntu-latest`): the installs, the baseline, the negative control and the CI step below.
-
-### Detect
-
-- Config: `knip.json`, `knip.jsonc`, `.knip.json`, `.knip.jsonc`, `knip.ts`, `knip.js`,
-  `knip.config.ts`, `knip.config.js`, or a `knip` key in `package.json`.
-- Version: `knip` in `devDependencies` and the lockfile's resolved version.
-- Use: `knip` in `package.json` scripts and in the CI workflow files.
-- Baseline: `.knip-suppressions.json` (`.knip-suppressions.production.json`,
-  `.knip-suppressions.strict.json` for those modes).
-
-### Adopt
-
-Steps 4 to 7 of [adopt.md](adopt.md#steps), in the scratch worktree, with the repo's package
-manager (`npm` shown; `pnpm add -D --save-exact`, `yarn add -D --exact`, `bun add -d --exact`).
-
-1. **Install pinned**: knip 6.55.0 needs Node.js `^20.19.0 || >=22.12.0` (`npm view knip
-   engines`), else stop. After the repo's own install command:
-
-   ```bash
-   npm view knip version
-   npm install -D --save-exact knip@<that version>
-   ```
-
-   No peer dependencies (`npm view knip peerDependencies` is empty). Add the script
-   `"knip": "knip"`. Below, `npx knip` is `pnpm exec knip`, `yarn knip` or `bunx knip` elsewhere.
-2. **Bulk suppressions present**: `npx knip --help | grep -e --suppress-all`. No match: this
-   version has no native baseline, stop.
-3. **Config**: none to start (defaults: entry `index.{js,ts}`, `src/index.{js,ts}`, project
-   `**/*.{js,ts}`). Run `npx knip`; exit 2 means it did not run (bad input, config load error),
-   which is fixed before going on. Add a `knip.json` only for what the run shows is needed
-   (entry files, workspaces), with `"$schema": "https://unpkg.com/knip@<major>/schema.json"`. A
-   finding where knip is wrong is a false positive: fix it with config or a JSDoc tag
-   (`@public`, `@internal`), never the baseline.
-4. **Baseline**: `npx knip --suppress-all` writes `.knip-suppressions.json` at the project root
-   and exits 0; only issue types whose rule is `error` are suppressed. The file is committed.
-   Entries are keyed by file path, so a moved file's findings show as new.
-5. **Gate command**: `npx knip --check-suppressions`: fails on an issue the file does not
-   list (exit 1) or on an entry that no longer applies, and exits 0 otherwise.
-6. **Negative control**, with that command:
-   1. baselined tree: exit 0;
-   2. add `export const guardrailsNegativeControl = 1;` to a source file another file imports
-      (not an entry file: knip skips entry-file exports without `--include-entry-exports`):
-      exit 1, and the output names `guardrailsNegativeControl`;
-   3. restore the file's saved content ([adopt.md](adopt.md#steps) step 6; not `git checkout --
-      <file>`, which would also drop a `@public` tag added in step 3): exit 0.
-
-   No source file that another file imports (every module is an entry file): the control is
-   unavailable; report it and stop.
-7. **CI step**, advisory, in the job that already installs dependencies:
-
-   ```yaml
-   - name: knip (advisory)
-     continue-on-error: true
-     shell: bash
-     run: |
-       set -e
-       npx knip --check-suppressions
-       test -f .knip-suppressions.json || exit 0
-       depth=""
-       [ "$(git rev-parse --is-shallow-repository)" != true ] || depth=--depth=1
-       git fetch --no-tags $depth origin "+refs/heads/<base>:refs/remotes/origin/<base>"
-       git cat-file -e "origin/<base>:.knip-suppressions.json" 2> /dev/null || exit 0
-       trap 'rm -f .knip-suppressions.base.json' EXIT
-       git show "origin/<base>:.knip-suppressions.json" > .knip-suppressions.base.json
-       npx knip --suppressions-location .knip-suppressions.base.json
-   ```
-
-   The second run reads the base branch's file, so entries a pull request added with
-   `--suppress-all` fail it; entries it pruned are reported as out of date and do not ("A regular
-   `knip` run only reads the file", [bulk suppressions](https://knip.dev/features/bulk-suppressions)).
-   This differs from the [upstream sequence](https://knip.dev/guides/reject-new-suppressions),
-   which runs `git restore --source=origin/main -- .knip-suppressions.json` and leaves the base
-   file in the checkout, where a later clean-tree step would fail the job. Here the checkout's
-   file is untouched: the base copy is read through `--suppressions-location` ("Path to the
-   suppressions file", [CLI](https://knip.dev/reference/cli)) and removed when the step ends. The
-   fetch, its `--depth=1` and `shell: bash` are explained under [CI step](#ci-step). The flag
-   also takes a path outside the project root, absolute or relative to the working directory; a path with no file there means
-   no suppressions, so every baselined finding is reported and the run exits 1.
-
-   With `persist-credentials: false` in a private repo, add the `GH_TOKEN` env from
-   [CI step](#ci-step) and replace the lines from `depth=""` to `git show` with:
-
-   ```bash
-   trap 'rm -f .knip-suppressions.base.json' EXIT
-   gh api -H "Accept: application/vnd.github.raw" \
-     "repos/$GITHUB_REPOSITORY/contents/.knip-suppressions.json?ref=<base>" > .knip-suppressions.base.json || exit 0
-   ```
-
-### Keeping knip
-
-For the user, not run by this skill:
-
-- A finding fixed: `npx knip --prune-suppressions` locally, committed with the fix.
-- A knip upgrade: findings can change; rerun `--suppress-all` in the upgrade PR after reviewing
-  them.
-- An entry may carry extra fields (`"ticket"`, an owner); knip keeps them and gives them no
-  meaning.
+The profile's [`Guardrails` line](../../setup-factory/references/profile.md), advisory, naming the
+baseline file, the CI step and the negative control's exit codes, with `unverified` after the
+version for any tool without a verified reference (knip's: [dead-code-knip.md](dead-code-knip.md#profile-line)).

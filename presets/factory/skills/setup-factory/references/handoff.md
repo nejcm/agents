@@ -12,11 +12,9 @@ Suggestions only: nothing is written outside `.factory/` and no tool is installe
    - its `Feature workflow`: the chain found, or the missing step.
 4. For the `Enforcement` gaps and `Prose to convert` rules, point to `guardrails audit` (the full
    read-only checklist) and `guardrails adopt <tool>` (one tool per confirmed diff). A dead-code
-   gap names one tool per language in `Stack`, as `guardrails adopt <tool>`:
-   - JS/TS: `guardrails adopt knip`, the verified one.
-   - Any other language: a tool picked per guardrails'
-     [dead-code tools](../../guardrails/references/dead-code.md#choosing-a-tool), with its docs
-     link, marked unverified.
+   gap names one tool per language the repo uses, detected and picked per guardrails'
+   [dead-code stack detection](../../guardrails/references/dead-code.md#detect-the-stack), as
+   `guardrails adopt <tool>` with its docs link; every tool but knip (JS/TS) is marked unverified.
 
    Any other gap is named without a tool.
 5. Offer to schedule recurring work, saying that the automations that read the verify skill
