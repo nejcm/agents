@@ -17,7 +17,9 @@ place through evals.
      boundaries and dead code run (CI job, required or not, hook, local script only, none), and
      `Guardrails` what this skill adopted.
    - **Fit**: worth it for this repo or not. Formal methods and deterministic simulation are
-     overkill for most projects: say so instead of recommending them by default.
+     overkill for most projects: say so instead of recommending them by default. Fuzzing fits only
+     with the parser or decoder of untrusted input named as evidence; without one it is `not
+     applicable`, not `missing`.
 3. **Run the cheap checks** (typecheck, lint, tests) and time them; a slow or flaky loop is a
    finding. No dev servers, no long builds, and nothing that installs: only a check-only command
    that runs against the dependencies already present. With a profile, those are the commands of
@@ -47,7 +49,8 @@ place through evals.
 3. **Testing** (checks behaviour on examples), each kind judged by fit, not presence
    - Integration and end-to-end tests (fewer unit tests)
    - Snapshot/expect and golden tests
-   - Property-based testing, fuzzing
+   - Property-based testing; fuzzing only where untrusted or structured input is parsed (fuzz
+     targets are detected, never run)
    - Model-based testing, differential testing (two implementations compared), contract tests
    - Mutation testing: whether the tests would catch a bug
 4. **Formal methods** (proves behaviour on all inputs)

@@ -42,7 +42,6 @@ Coverage is a gap finder, not a target. If nothing above applies, write no test 
 - A test that replaces a global (fetch, timers, env, crypto) restores it in teardown (or uses a scoped patch).
 - Isolated: no order dependence, no shared mutable state. Use unique IDs rather than relying on cleanup; always tear down long-lived resources (containers, processes, cloud resources).
 - No test-only methods in production code; put helpers in test utils.
-- Roundtrips, normalizers, sort/compare: prefer a property test (roundtrip, idempotence, invariant) if the repo already has a PBT library.
 - Edge cases worth it: boundaries (both sides of a threshold, off-by-one), empty/invalid input at trust boundaries, error paths that prevent data loss. Skip speculative cases with no plausible failure.
 - Arrange, Act, Assert. No logic in tests (loops, conditionals, recomputing the expected value); use literal expected values, and tables for input/output variants.
 - Build data with factories/builders; override only the fields the test cares about. Use realistic values, not `foo`.
@@ -52,14 +51,23 @@ Coverage is a gap finder, not a target. If nothing above applies, write no test 
 - Name tests by behaviour: `rejects expired token`, not `test_validate_2`.
 - Failures must be readable: assert with actual vs expected diff or a message. One behaviour per test (table/subtests are fine).
 
-## 4. Self-check before keeping a test
+## 4. Property tests and fuzzing
+
+- Property tests come first: roundtrips, normalizers, sort/compare and other pure functions with an invariant (roundtrip, idempotence, ordering). Usual libraries: Hypothesis, fast-check, proptest; Go's native fuzz targets double as property tests.
+- Fuzz only code that parses or decodes untrusted or structured bytes (parsers, decoders, protocol handlers, deserializers). For most app code a property test pays more.
+- A good fuzz target is fast and deterministic, with no global state, network or real filesystem. It asserts an invariant (roundtrip, or no crash plus a checkable property), not only "doesn't panic". Commit the seed corpus.
+- The budget in §2 holds: use the PBT library the repo has. Every fuzzer except Go's native one is a new dependency, so it needs the user's agreement, and adopting one as a CI gate goes through `guardrails adopt`.
+- Go: a crasher saved under `testdata/fuzz/` runs in plain `go test`, so committing one keeps the test job red until fixed. PRs replay the committed corpus; time-boxed fuzzing runs on a schedule or main, never as a per-PR gate (results vary run to run, and a crash is usually a pre-existing bug).
+- Pure Python: Hypothesis recommends [HypoFuzz over an external fuzzer](https://hypothesis.readthedocs.io/en/latest/how-to/external-fuzzers.html).
+
+## 5. Self-check before keeping a test
 
 - A new test must fail once against broken code (for a bug fix, against the unfixed code).
 - Mutate the code in your head (flip a comparison, change rounding, drop a branch) or run mutation testing if the repo has it. If the test still passes, it is worthless: fix or delete it.
 - Would a harmless refactor break it? If yes, it is coupled to the implementation: rewrite it against behaviour.
 - Is it a near-duplicate of another test? Merge or delete.
 
-## 5. Finish
+## 6. Finish
 
 - Iterate on focused tests; before pushing, run the repo's pre-push checks (`agent-orchestration`, "Before the first push"). In CI, run fast unit tests first.
 - Report what is tested and what was deliberately not tested.

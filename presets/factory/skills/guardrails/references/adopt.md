@@ -87,3 +87,8 @@ Property-based, fuzzing, snapshot or golden, model-based, differential, contract
 integration and end-to-end tests are assessed by fit in [audit](audit.md). Adopting their tooling
 follows the contract above for the gate only; what to test and how comes from
 `testing-best-practices` ([Rules](../SKILL.md#rules)). No scheduled run generates property tests.
+
+For property tests and fuzzing that is its "Property tests and fuzzing" section. Guardrails has no
+fuzz reference yet, so `guardrails adopt <fuzzer>` stops as for any tool without one
+([Invocation](../SKILL.md#invocation)). A future one departs from this contract: no baseline (a
+crash found at adoption is fixed or adoption stops), and the per-PR gate replays the corpus only.
