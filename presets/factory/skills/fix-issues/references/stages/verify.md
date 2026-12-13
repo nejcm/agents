@@ -26,7 +26,8 @@ independent; tear down with the verify skill's cleanup and confirm the evidence 
 3. This run's fix only: the profile's test script and its `Check recipe` (without one, the lint
    and typecheck scripts) pass on `patch/`.
 4. This run's fix only: each feature whose `Feature paths` match a changed file (one that differs
-   between `base/` and `patch/`): its journey once, expected state.
+   between `base/` and `patch/`), and any other feature you find calls the changed code: its
+   journey once, expected state.
 
 A compile, unit test, code review or plausible diff alone is not a pass.
 

@@ -8,6 +8,8 @@ description: >-
 ---
 # Firecrawl web research
 
+Check the repository and existing context first.
+
 ## Choose the tool
 
 | Situation | Tool |

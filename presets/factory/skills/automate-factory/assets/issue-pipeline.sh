@@ -77,7 +77,7 @@ record_rule() {
       if [ "${mode-}" = existing ]; then
         echo "Mode: an existing merged fix; base/ is its parent, patch/ the fix commit. Run the check from the spec twice on base/, then twice on patch/."
       else
-        echo "Mode: this run's fix; base/ is the start, patch/ the fix commit. Run repro.md's check twice on base/, then twice on patch/, then the profile's test script and its Check recipe (without one, the lint and typecheck scripts) on patch/, then for each feature whose Feature paths match a changed file, its journey once, expected state."
+        echo "Mode: this run's fix; base/ is the start, patch/ the fix commit. Run repro.md's check twice on base/, then twice on patch/, then the profile's test script and its Check recipe (without one, the lint and typecheck scripts) on patch/, then once each, expected state, the journey of every feature whose Feature paths match a changed file and of any other feature you find calls the changed code."
       fi
       echo "Write $evidence/verify.md: pass or fail per step, commands run and evidence paths; its last line exactly one outcome line, without the explanation in parentheses after it: verify: outcome=confirmed (broken twice on base/, expected twice on patch/, every step passed), verify: outcome=insufficient (broken on both) or verify: outcome=inconclusive (base/ did not reproduce, a build could not run, or the evidence does not show the deciding state; say which half above the last line)." ;;
   esac
@@ -447,7 +447,7 @@ published() {
 }
 
 run_item() {
-  local r
+  local r mode=
   id=$1 feature=$2 item=$fx/tmp/fix-$1
   view=$item out=$items/$1 branch=factory/fix-$1 title="fix: $(tag "$1") $2"
   outcome="" reason="" url=none step=claim claimed="" ticket="" red="" stat="" reviews="" ready=""

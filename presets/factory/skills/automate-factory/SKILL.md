@@ -134,13 +134,15 @@ full requirement. `local` is the oncue job.
 | `new-error-triage` | daily, 07:00 | an error tracker `Fetch` line; a ticket tracker it can dedupe against; a committed `verify-<app>` skill; `fix-issues` | local | report, comment |
 | `daily-test-coverage` | daily, 06:00 on weekdays | `gh`; a default-branch CI coverage artifact | local, external ticket (at pr) | report, draft-pr, pr |
 | `security-review` | daily, or only on risky changes | none; `Risk paths` for risky changes | local | report |
-| `maintain-verification` | weekly, Mon 06:00, or only on changes | a committed `verify-<app>` skill with `Feature paths` | local | report |
+| `maintain-verification` | weekly, Mon 06:00, or only on changes | a committed `verify-<app>` skill with `Feature paths`; `maintain-verification-skill` for the follow-up | local | report |
 | `weekly-digest` | weekly, Fri 16:00 | `gh` | local | report, comment |
 
 ## Re-run
 
 Read the `Automations` section first, re-check detected runners, and offer changes only to
-entries the user names or whose smoke run failed. To change an entry:
+entries the user names or whose smoke run failed. After the factory skills were updated, every
+`active` entry counts as named: a runner generated from older skills reads their current
+references and can lose stage instructions. To change an entry:
 
 1. Regenerate its files (step 5) into a scratch directory from the current profile, never
    writing `*.local.md`: the before copy.

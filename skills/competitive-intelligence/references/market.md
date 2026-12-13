@@ -19,6 +19,7 @@
 
 ## Sizing discipline
 
+- Cite every market figure and state its unit, geography, period, and source.
 - Show formulas, inputs, ranges, and sensitivity for TAM/SAM/SOM or forecasts.
 - Reconcile top-down and bottom-up estimates; explain the differences rather
   than averaging them.
