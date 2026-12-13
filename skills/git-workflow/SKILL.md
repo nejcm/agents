@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: Use when the user asks to branch, commit, push, rebase, set up stacked PRs, or untangle git state. Preserves unrelated work in progress. To open or write a PR use file-pr.
+description: Use when the user asks to branch, commit, push, rebase, set up stacked PRs, or untangle git state. To open or write a PR use file-pr.
 category: workflow
 ---
 
@@ -10,70 +10,26 @@ category: workflow
 
 ### 1. Inspect
 
-```bash
-git status --porcelain
-git diff --stat
-```
-
-- **Confirm** the current branch.
-- **Preserve** unrelated user changes.
-- **Identify** staged, unstaged, and untracked files.
-- **Check** divergence from the base branch.
+- **Confirm** the current branch, what is staged, unstaged and untracked, and divergence from the base branch.
+- **Preserve** unrelated user changes through every step below.
 
 ### 2. Branch
 
-```bash
-git checkout -b feature/user-profiles
-```
-
-- **Start** from the intended base.
-- **Update** the base when safe.
+- **Start** from the intended base, updated when safe.
 - **Require** a clean worktree when switching risks conflicts.
-- **Follow** branch naming rules.
+- **Name** the branch per the repo's rules, else per "Branch Names".
 
 ### 3. Commit
 
-- **Stage** only intended files.
-- **Review** the staged diff.
+- **Stage** only intended files and review `git diff --cached`.
 - **Keep** commits atomic.
 - **Run** relevant lint, types, and fast tests.
+- **Write** a Conventional Commits subject that is specific and imperative (not `fix` or `update`), the motivation in the body, and linked issues or specs in the footer.
 - **Never** commit secrets, credentials, or debug code.
-
-```bash
-git add <files>
-git diff --cached
-git commit -m "feat: add profile editing"
-```
-
-**Format**
-
-```text
-<type>: <subject>
-
-<body>
-
-<footer>
-```
-
-**Types**
-
-- `feat` — New feature
-- `fix` — Bug fix
-- `refactor` — Structural change
-- `test` — Test change
-- `docs` — Documentation
-- `chore` — Maintenance
-
-**Messages**
-
-- **Use** specific, imperative subjects.
-- **Explain** motivation in the body.
-- **Link** issues or specs in the footer.
-- **Avoid** generic subjects like `fix` or `update`.
 
 ### 4. Push
 
-- **Run** the repo's pre-push checks (`agent-orchestration`, "Before the first push").
+- **Run** the repo's pre-push checks ([`../agent-orchestration/SKILL.md`](../agent-orchestration/SKILL.md), "Before the first push").
 - **Fetch** and compare with `origin/<base>`; for each symbol the diff adds back,
   `git log origin/<base> -S<symbol>`. A hit that removed it on purpose needs the user's call.
 - **Resolve** conflicts before pushing.
@@ -82,8 +38,7 @@ git commit -m "feat: add profile editing"
 
 ### 5. Pull Request
 
-Filing the PR itself — title, body, base branch — lives in the `file-pr`
-skill. Use it rather than composing a PR body here.
+File the PR (title, body, base branch) with the `file-pr` skill.
 
 ### Stacked PRs
 
@@ -93,48 +48,8 @@ For large or dependent changes that should land as a chain of small reviewable P
 
 - **Never** overwrite unrelated changes.
 - **Never** use destructive Git commands without approval.
-- **Never** push broken or unverified code.
+- **Never** push broken or unverified code; report failed checks before continuing.
 - **Avoid** generated files and large binaries.
-- **Report** failed checks before continuing.
-
-## Agent Responsibilities
-
-- **Builder** — Branch, implement, test, commit, push.
-- **Planner** — Inspect history and diffs.
-- **Reviewer** — Review diffs, commits, and PR text.
-
-## Results
-
-**Success**
-
-```json
-{
-  "operation": "push",
-  "status": "success",
-  "data": {
-    "branch": "feature/user-profiles",
-    "base": "main",
-    "commits": 3,
-    "files_changed": 5,
-    "insertions": 234,
-    "deletions": 45
-  }
-}
-```
-
-**Failure**
-
-```json
-{
-  "operation": "commit",
-  "status": "error",
-  "error": {
-    "type": "working_directory_not_clean",
-    "message": "Unstaged changes remain.",
-    "resolution": "Stage, stash, or exclude them."
-  }
-}
-```
 
 ## Branch Names
 

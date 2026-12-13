@@ -1,6 +1,6 @@
 ---
 name: babysit-pr
-description: Use when the user asks to babysit a PR, get its CI green, or address review-bot comments (CodeRabbit, Copilot, Greptile, Bugbot and similar) on an open PR
+description: Get a PR's CI green and resolve review-bot findings
 category: workflow
 disable-model-invocation: true
 ---
@@ -53,12 +53,12 @@ comments") does steps 2–4 for bot findings only; `check` ("is it green?") is o
    verdicts, not its report or its no-edit rule; this skill is the request to fix:
    - **Valid / Partial**: fix, with a failing test first when the finding is about behavior.
    - **Invalid / Already fixed**: dismiss with the concrete disproof.
-   - **Needs info**, or a dismissal touching security, auth, permissions, billing, data,
-     migrations or concurrency: leave open and ask the user.
+   - **Needs info**, or a dismissal touching a high-risk area (security, privacy, auth,
+     permissions, billing, data, migrations, concurrency): leave open and ask the user.
 
-   Never change code just to quiet a bot.
+   Change code only on a Valid or Partial verdict; never change code just to quiet a bot.
 4. **Fix**: confirmed findings and this branch's CI failures go through the review & fix loop in
-   `agent-orchestration`, within its step 3 cap, counted across pushes. Run the repo's local checks, fix
+   [`agent-orchestration` staged](../agent-orchestration/references/staged.md), within its step 3 cap, counted across pushes. Run the repo's local checks, fix
    everything in one commit, push. A caller that attests reviews per SHA (`ship-it`) re-attests here.
 5. **Reply** after the push so replies cite the commit: on each bot thread
    (`addPullRequestReviewThreadReply`) post `fixed in <sha>` or the disproof, then resolve it

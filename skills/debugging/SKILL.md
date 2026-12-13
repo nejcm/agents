@@ -10,12 +10,8 @@ Establish the root cause with concrete evidence before proposing or implementing
 a fix. If the request is diagnosis-only, do not modify files. Preserve unrelated
 user changes; never reset or overwrite them.
 
-```text
-NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST
-```
-
 Completing a phase means satisfying its gate, not performing its checklist.
-Symptom fixes, speculative edits, and bundled experiments violate this rule.
+Symptom fixes, speculative edits, and bundled experiments skip the root cause.
 
 ## Investigation Record
 
@@ -38,6 +34,9 @@ Log safe shapes, identifiers, versions, timestamps, and boundary outcomes.
 
 Establish a baseline before changing anything. If the report is ambiguous, name
 the missing fact and gather it instead of guessing.
+
+**Gate:** expected versus actual and a reproduction (or the named missing fact)
+written down.
 
 ## Phase 1: Root-Cause Investigation (Mandatory)
 
@@ -117,18 +116,6 @@ another without explicit human agreement: look for shared state, hidden coupling
 wrong ownership, lifecycle problems, or an unsound pattern, and present the
 evidence with an architectural alternative.
 
-## Red Flags: Return to Investigation
-
-- "Quick fix for now" or "just try changing X"
-- A fix proposed before reading the full failure or tracing data flow
-- Multiple changes before testing
-- Skipping the failing test and relying on manual confirmation
-- Treating non-reproducibility as permission to guess
-- Assuming a familiar pattern applies without comparing working and broken cases
-- "I see the problem" when only the symptom is known
-- A third fix before testing the shared premise of the first two
-- Debug logging, secrets, or unrelated refactoring left in the final diff
-
 ## Environmental or Timing-Dependent Failures
 
 If evidence points to an external, environmental, or timing cause:
@@ -155,5 +142,3 @@ Changes made:
 Verification (commands and results):
 Remaining uncertainty / follow-up:
 ```
-
-Speed comes from narrowing the search space with evidence, not guessing quickly.

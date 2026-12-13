@@ -1,16 +1,12 @@
 ---
 name: firecrawl
 description: >-
-  Use for web research that needs exact content from several sources: papers,
-  blog posts, benchmarks, tables, quotes (including exact extraction from a
-  single page), or a scoped crawl of one site on one topic. Not for library/framework/API docs (use find-docs) and not for quick
-  lookups or a page gist (use WebSearch/WebFetch). Saves pages to local files
-  and searches them selectively. Requires Firecrawl access.
+  Use for web research that needs exact content from several sources (papers,
+  blog posts, benchmarks, tables, quotes), exact extraction from one page, or a
+  scoped crawl of one site on one topic. Not for library/framework/API docs
+  (use find-docs) or a quick lookup or page gist (use WebSearch/WebFetch).
 ---
 # Firecrawl web research
-
-Check the repository and existing context first. Prefer official documentation,
-source repositories, specifications, and other primary sources.
 
 ## Choose the tool
 

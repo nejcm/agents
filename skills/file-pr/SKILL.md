@@ -1,6 +1,6 @@
 ---
 name: file-pr
-description: Use when the user asks to file, open, create, or raise a PR or pull request.
+description: Use when the user asks to open a pull request, or to write or rewrite a PR's title or body.
 category: workflow
 ---
 
@@ -21,7 +21,7 @@ and I have forgotten why this branch exists.
 - **Verify** before filing, not after: relevant lint, types, and tests pass locally. Do not
   open a PR on work you know is broken.
 - **Open a real PR, not a draft**, so CI and any review automation runs. Draft only when
-  explicitly asked, or when submitting a stack (see Related).
+  explicitly asked.
 
 ## Filing
 
@@ -45,8 +45,7 @@ Report the PR number and URL when you are done.
 Conventional Commits, lowercase, scoped where it helps. The title usually becomes the
 squash commit message, so it has to stand on its own in `git log`.
 
-Say what changed and why it matters, not which files moved. Prefer a
-concise, human-readable title that explains why the change matters:
+Say what changed and why it matters, not which files moved:
 
 - Bad: `perf: negotiate per-message deflate on the websocket`
 - Good: `perf: cut websocket frame size by 70% with gzip`

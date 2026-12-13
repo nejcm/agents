@@ -25,6 +25,9 @@ Vitals, production latency, saturation, and cost.
    memory pressure, downstream latency, and load-generator limits.
 4. Rank findings by total impact and confidence; focus on code the project controls.
 5. Form one falsifiable hypothesis and make the smallest relevant change.
+   Order candidates cheapest first and stop when one meets the target: don't do
+   it; don't do it again; do it less; do it later; do it when they're not
+   looking; do it concurrently; do it cheaper.
 6. Re-run the same benchmark; compare before/after, including resource use and
    correctness. A gap inside run-to-run variation is no measurable difference.
 7. Check for shifted bottlenecks, regressions, and operational tradeoffs. Add a
@@ -51,22 +54,13 @@ changes.
 
 ## References
 
-Load on demand:
-
-- `references/profiling.md`: tools per stack, reading flamegraphs, memory
-  analysis, load-test hygiene.
-- `references/optimization.md`: optimization playbook and key metrics.
+Read `references/profiling.md` before running a CPU or memory profiler, reading a profile or heap
+snapshot, or designing a load test.
 
 Use tools already in the project. Check current docs before introducing new ones.
 
 ## Rules
 
-- Measure before optimizing; do not guess from code shape.
-- Benchmark before and after under equivalent conditions.
-- Preserve correctness; validate outputs, not only timing.
-- Focus on the largest evidenced bottleneck.
-- Never claim a speedup without data and methodology.
-- Never hide variance, errors, warm-up effects, or profiler overhead.
 - Do not trade readability or operational safety for negligible gains.
 - Keep production changes incremental, observable, and reversible.
 - Treat thresholds as workload-specific budgets, not universal pass/fail numbers.

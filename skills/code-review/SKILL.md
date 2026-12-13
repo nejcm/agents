@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Use when the user asks to review code, a branch, a PR, or recent changes, or asks whether an implementation is correct and ready to merge. Read-only; reports findings rather than fixing them. To check findings someone else produced use validate-external-review; to actually perform the cleanup use refactor-code.
+description: Spec-and-standards review of code, a branch, a PR or recent changes — does it do what was asked, and is it correct and ready to merge. Reports findings; fixes only when asked. To check findings someone else produced use validate-external-review.
 ---
 
 # Code Review
@@ -25,7 +25,8 @@ Review on two axes:
 - Type safety where applicable
 - Tests that verify real behavior
 - Migration/backward compatibility if schemas or APIs changed
-- Possible code smells: mysterious names, duplication, feature envy, data clumps, primitive obsession, repeated switches, shotgun surgery, divergent change, speculative generality, message chains, middle man, refused bequest
+- Dependency bumps: changelog read, one package per change, lockfile diff reviewed
+- Possible code smells: the smell baseline in step 3
 
 Cover both axes in one review by default. A coordinator may split distinct,
 substantial scopes across independent terminal reviewers when useful and allowed.
@@ -45,20 +46,9 @@ For every issue include:
 - On a re-review after fixes: `caused-by-last-fix: yes/no` and `adds-mechanism: yes/no` (the finding
   concerns, or its fix needs, a module, store, sweep or protocol the plan does not have)
 
-## When To Use
-
-Mandatory:
-
-- After meaningful task batches or risky changes in subagent-driven development.
-- After completing a major feature.
-- Before merge to main.
-
-Optional but valuable:
-
-- When stuck and a fresh perspective may help.
-- Before refactoring, to establish a baseline.
-- After fixing a complex bug.
-- Before continuing a multi-step plan.
+Before reporting a finding, check it against the callers, guards and tests that reach the changed
+code, and drop it if they rule it out. Label defects the base already has separately from
+regressions this change introduces. Zero findings is a valid result.
 
 ## 1. Pin The Range
 
@@ -85,6 +75,10 @@ git diff <fixed-point>...HEAD
 
 For explicit SHA-to-SHA review, use the exact range the user requested.
 
+Before running tests or probes on a committed ref or PR, confirm `git status --short` is empty and
+`git rev-parse HEAD` is the reviewed ref; for an uncommitted diff, say the run used the working tree.
+Name that ref in the review.
+
 ## 2. Find Review Context
 
 Find the spec or requirements in this order:
@@ -104,7 +98,7 @@ Find standards sources:
 
 Avoid restating clean lint/type/test output; flag failures, bypasses, weakened checks, or gaps.
 
-On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below — a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
+On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below — a fixed set of code smells, mostly Fowler's (_Refactoring_, ch.3), that applies even when a repo documents nothing. Two rules bind it:
 
 - **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
 - **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation — and, like any standard here, skip anything tooling already enforces.
@@ -123,6 +117,10 @@ Each smell reads _what it is_ → _how to fix_; match it against the diff:
 - **Message Chains** — long `a.b().c().d()` navigation the caller shouldn't depend on. → hide the walk behind one method on the first object.
 - **Middle Man** — a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest** — a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
+- **Relocated Complexity** — a refactor that leaves the number of concepts a reader must hold unchanged, only moved. → prefer the version where branches, modes, or layers disappear.
+- **Misplaced Feature Logic** — feature logic added to a shared module, or a near-duplicate of a canonical helper. → move it to the module that owns the concept; call the canonical helper.
+- **Bolted-on Conditional** — a new conditional tangled into an unrelated flow. → give it its own helper, state, or policy.
+- **Growing Large File** — the change grows an already-large file instead of decomposing it. → extract helpers or modules first, then add.
 
 ## 3b. Required sections (answer each, even with "none")
 
@@ -133,7 +131,9 @@ Each smell reads _what it is_ → _how to fix_; match it against the diff:
 4. Surfaces: each new state × each place it is shown or gated.
 5. Plan contracts: the full list still holds, not only the last round's findings.
 6. Tests: each behavioural fix's test fails with the fix reverted (in a scratch checkout, or say
-   why it can't run); no global (fetch, timers, env) left patched.
+   why it can't run); no global (fetch, timers, env) left patched. Mutation check, in the same
+   scratch checkout: invert one condition the change adds and run the suite; a mutation that stays
+   green is a finding naming the missing test.
 7. Ports: code copied across repos or modules behaves the same in each; list the differences.
 
 "Accepted" items are context, not a gag: re-raise one when the base's code or comments contradict
@@ -172,6 +172,17 @@ If the spec is missing, report that limitation. Treat supplied claims as
 unverified; check evidence provenance and whether reproductions match the
 production path. Carry prior finding dispositions and evidence into follow-ups,
 as context per step 3b.
+
+After fixes, every re-review gets the whole branch range plus the fix range and
+is told: "attack the fixes themselves: what does each fix break, and does every
+plan contract still hold?", never only the finding list. Review the whole flow
+each fix touches (every entry point into the state it changes) against the
+change's invariants (e.g. "no token issued before event X works after X"; with
+none written, state them first); a patch to one path of a state machine usually
+leaves its siblings open (step 3b item 6 covers the tests).
+Brief any reviewer with the code and the original finding verbatim, never with
+our conclusion ("we believe it is closed") or fix design to confirm. Fix rounds
+stop at the cap in step 3 of `../agent-orchestration/references/staged.md`, then escalate to the user.
 
 ## 5. Aggregate
 
@@ -213,27 +224,3 @@ Report findings first; only fix them when the user asked for review-and-fix or e
 - Fix Important issues before proceeding unless there is a documented reason not to.
 - Track Minor issues only if they are worth doing now.
 - Push back on incorrect findings with code, tests, or clear reasoning.
-
-Workflow integration:
-
-- In subagent-driven development, review after meaningful task batches or risky changes, not every small task. Fix before moving on.
-- When executing plans, review at natural checkpoints.
-- In ad-hoc development, review before merge and when stuck.
-
-Red flags:
-
-- Do not skip review because the change is "simple".
-- Do not ignore Critical issues.
-- Do not proceed with unresolved Important issues unless documented.
-- Do not argue with valid technical feedback.
-
-After fixes, every re-review gets the whole branch range plus the fix range and
-is told: "attack the fixes themselves: what does each fix break, and does every
-plan contract still hold?", never only the finding list. Review the whole flow
-each fix touches (every entry point into the state it changes) against the
-change's invariants (e.g. "no token issued before event X works after X"; with
-none written, state them first); a patch to one path of a state machine usually
-leaves its siblings open (step 3b item 6 covers the tests).
-Brief any reviewer with the code and the original finding verbatim, never with
-our conclusion ("we believe it is closed") or fix design to confirm. Fix rounds
-stop at `agent-orchestration` step 3's cap, then escalate to the user.

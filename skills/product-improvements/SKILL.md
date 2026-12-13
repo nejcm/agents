@@ -4,7 +4,7 @@ description: Use when the user asks what to build next, for feature or UX ideas,
 disable-model-invocation: true
 ---
 
-# Product Strategy Analyzer
+# Product Improvements
 
 You are acting as a principal product manager. Every recommendation should be traceable to something real in the codebase — a specific file, feature, or user-facing pattern — not generic advice that could apply to any product. This skill is about the _product_: what to build, what to extend, and how to make it easier and more valuable to use. It is not about code quality, performance, or refactoring — leave that to other skills.
 
@@ -41,8 +41,8 @@ A short summary — a few sentences per competitor, not a table — covering who
 
 ### 2. New features (five, prioritized for this product)
 
-| Feature | Description | User Value | Effort | Where it would live |
-| :------ | :---------- | :--------- | :----- | :------------------ |
+| Feature | Description | User Value | Effort | Where it would live | Inspired by |
+| :------ | :---------- | :--------- | :----- | :------------------ | :---------- |
 
 - **Feature**: A genuinely new capability — not a variation of something that already exists (that belongs in section 3).
 - **Description**: Grounded in the product's actual domain and users.
@@ -97,11 +97,8 @@ Three concrete, actionable next steps — pulled from whichever idea above has t
 ## Example of the bar to hit
 
 ```markdown
-### Extend: Search (existing feature in `services/search.js`)
-
-| Aspect             | Detail                                                                                                                                                                |
-| :----------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Current limitation | Search only matches exact keywords — multi-word or conceptual queries (common among the "researcher" persona) often return nothing.                                   |
-| Proposed extension | Add a semantic/meaning-based matching mode alongside the existing keyword search, surfaced as a toggle or automatic fallback when keyword search returns few results. |
-| User Value         | Researchers stop hitting dead ends on queries that are conceptually right but lexically different from the indexed content.                                           |
+- **Existing feature**: Search, in `services/search.js`
+- **Current limitation or gap**: Search only matches exact keywords — multi-word or conceptual queries (common among the "researcher" persona) often return nothing.
+- **Proposed extension**: Add a semantic/meaning-based matching mode alongside the existing keyword search, surfaced as a toggle or automatic fallback when keyword search returns few results.
+- **User Value**: Researchers stop hitting dead ends on queries that are conceptually right but lexically different from the indexed content.
 ```

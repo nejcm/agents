@@ -1,55 +1,50 @@
 ---
 name: competitive-intelligence
-description: Use when the user asks about named competitors or rival products — comparisons, pricing, positioning, strategic intent, SWOT, or monitoring them over time. For market size or demand use market-analysis; for codebase-grounded feature ideas use product-improvements.
+description: Research competitors and markets — positioning, pricing, market size, and demand
 disable-model-invocation: true
 ---
 
 # Competitive Intelligence
 
-Produce actionable competitive intelligence from ethical, legal, public
-sources. The goal is to explain what matters strategically, not to collect the
-largest possible list of facts.
+Produce decision-useful intelligence on competitors and markets from ethical,
+legal, public sources. The goal is to explain what matters strategically, not
+to collect the largest possible list of facts.
 
 ## Workflow
 
-1. Define the market, customer segment, geography, timeframe, and the decision
-   the analysis must support.
-2. Classify direct competitors, indirect competitors, substitutes, adjacent
-   products, and plausible entrants. Explain inclusion and exclusion criteria.
-3. Gather evidence from product documentation, pricing pages, filings,
-   technical material, customer reviews, job postings, announcements, and
-   other credible public sources.
-4. Benchmark only dimensions relevant to the decision: target customer,
-   problem solved, capabilities, packaging, pricing, distribution, proof,
-   retention signals, and operational or technical differentiators.
-5. Separate confirmed facts from estimates and inference. Validate material
-   claims with multiple independent sources where possible.
-6. Infer strategic intent cautiously from repeated investments, launches,
-   hiring, partnerships, pricing changes, and omissions. State the evidence
-   supporting each inference.
-7. Rank threats and opportunities by impact, likelihood, confidence, and time
-   horizon. Recommend what to do and what to monitor.
+1. Define the decision the analysis must support, then the product, customer
+   segment, geography, and timeframe.
+2. Read the reference for each branch the question reaches, both when it
+   spans them:
+   - Named competitors, rival products, pricing or positioning comparisons,
+     strategic intent, SWOT, or monitoring: [`references/competitors.md`](references/competitors.md).
+   - Market size (TAM/SAM/SOM), demand, segments, channels, growth, trends,
+     or whether a market is worth entering: [`references/market.md`](references/market.md).
+3. Gather evidence and grade every claim as a reported fact, an estimate, or
+   an inference. Validate material claims with multiple independent sources
+   where possible, and state the evidence behind each inference.
+4. Rank opportunities, threats, and risks by impact, likelihood, confidence,
+   and time horizon. Recommend what to do and the smallest step that would
+   validate or monitor it.
 
 ## Rules
 
 - Use only ethical, legal intelligence gathering from public sources.
-- Cite claims and record access or publication dates for volatile information.
-- Do not present marketing claims, estimated market share, or inferred
-  capabilities as verified facts.
-- Call out missing data, incomparable packages, regional differences, and
-  stale evidence.
-- Avoid exhaustive tables that do not change a decision.
+- Cite every claim with its source and its access or publication date;
+  volatile figures also carry unit, geography, and period.
+- Present marketing claims, estimated market share, projections, and inferred
+  capabilities as estimates or inferences, labelled as such.
+- Call out missing data, regional differences, and stale evidence.
+- Claim only the precision the data supports.
+- Include a table or framework only when it changes the decision.
 
 ## Deliverable
 
 Use the smallest useful report, usually:
 
 - Executive conclusion
-- Competitive landscape and inclusion criteria
-- Evidence-backed benchmark
-- Positioning and differentiation analysis
-- Threats, opportunities, and strategic implications
-- Monitoring signals and recommended cadence
+- Scope, definitions, and methodology
+- The branch sections from each reference read
+- Opportunities, threats, and risks
+- Recommended action and validation or monitoring step
 - Sources and confidence notes
-
-Use SWOT or a positioning map only when it clarifies a real comparison.

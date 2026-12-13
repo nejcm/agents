@@ -1,0 +1,5 @@
+interface:
+  display_name: "CI Speed"
+  short_description: "Speed up a repo's CI without weakening checks"
+policy:
+  allow_implicit_invocation: false

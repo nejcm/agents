@@ -56,7 +56,7 @@ Coverage is a gap finder, not a target. If nothing above applies, write no test 
 - Property tests come first: roundtrips, normalizers, sort/compare and other pure functions with an invariant (roundtrip, idempotence, ordering). Usual libraries: Hypothesis, fast-check, proptest; Go's native fuzz targets double as property tests.
 - Fuzz only code that parses or decodes untrusted or structured bytes (parsers, decoders, protocol handlers, deserializers). For most app code a property test pays more.
 - A good fuzz target is fast and deterministic, with no global state, network or real filesystem. It asserts an invariant (roundtrip, or no crash plus a checkable property), not only "doesn't panic". Commit the seed corpus.
-- The budget in §2 holds: use the PBT library the repo has. Every fuzzer except Go's native one is a new dependency, so it needs the user's agreement, and adopting one as a CI gate goes through `guardrails adopt`.
+- The budget in §2 holds: use the PBT library the repo has. Every fuzzer except Go's native one is a new dependency, so it needs the user's agreement, and adopting one as a CI gate goes through `/guardrails adopt` if the repo has the guardrails skill; ask the user to run it.
 - Go: a crasher saved under `testdata/fuzz/` runs in plain `go test`, so committing one keeps the test job red until fixed. PRs replay the committed corpus; time-boxed fuzzing runs on a schedule or main, never as a per-PR gate (results vary run to run, and a crash is usually a pre-existing bug).
 - Pure Python: Hypothesis recommends [HypoFuzz over an external fuzzer](https://hypothesis.readthedocs.io/en/latest/how-to/external-fuzzers.html).
 
@@ -69,5 +69,5 @@ Coverage is a gap finder, not a target. If nothing above applies, write no test 
 
 ## 6. Finish
 
-- Iterate on focused tests; before pushing, run the repo's pre-push checks (`agent-orchestration`, "Before the first push"). In CI, run fast unit tests first.
+- Iterate on focused tests; before pushing, run the repo's pre-push checks ("Before the first push" in `../agent-orchestration/SKILL.md`). In CI, run fast unit tests first.
 - Report what is tested and what was deliberately not tested.
