@@ -25,7 +25,7 @@ every number.
    Record its line per event as printed, never recomputed by hand: median and max seconds over
    the first-attempt successes, their count and SHA range, how many of the sampled successful
    runs needed a rerun (attempt above 1), and the id of the most recent first-attempt run (`latest run <id>`). `updatedAt` stands in for the end time, so re-runs,
-   whose `updatedAt` is later, stay out of the timings. The rerun count is not a flakiness
+   whose `updatedAt` is later, stay out of the timings; GitHub also bumps it on old runs, so a run ending over 6 hours after its start is dropped and counted (`<n> dropped`). The rerun count is not a flakiness
    measure: infra failures and manual re-runs count too.
 2. **Build and test step durations**, from named steps of that `latest run <id>`:
 

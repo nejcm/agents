@@ -18,10 +18,13 @@ interview instead of asking now.
 - **Services**: databases, queues, caches and other processes the app needs (compose files,
   env examples, connection-string env var names, ORM config).
 - **CI**: workflow files, the jobs and named steps they run, triggers, required checks if visible
-  (`gh api repos/{owner}/{repo}/branches/<default>/protection` when permitted).
+  (`gh api repos/{owner}/{repo}/rules/branches/<default>` for rulesets and
+  `gh api repos/{owner}/{repo}/branches/<default> --jq .protection.required_status_checks.contexts`
+  for classic protection, both readable without admin; `.../branches/<default>/protection`
+  answers 404 to anyone but an admin).
 - **Enforcement**: for typecheck, lint, format, tests, import boundaries and dead code, where the
   repo's existing check runs: a CI job (name it; `required` or `not required` from the branch
-  protection read above, `required: unknown` when that call was refused), a pre-commit or other
+  protection reads above, `required: unknown` when both calls were refused), a pre-commit or other
   hook (`.husky/`, `.pre-commit-config.yaml`, `lefthook.yml`, `.githooks/`), a local script only,
   or none. One compact profile line, each with its source, built from the `Scripts` and `CI`
   facts above. A check the stack has no use for is `not applicable`; none is recommended here,

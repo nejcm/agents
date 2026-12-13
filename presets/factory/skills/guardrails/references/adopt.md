@@ -54,7 +54,9 @@ reference gives the commands.
    <https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax>). No
    GitHub Actions: propose the same command for the repo's CI system as text, marked unverified.
    Agree a promotion criterion with the user (default: 20 pull-request runs with no failure the
-   baseline owner calls a false positive); promotion is dropping `continue-on-error` and adding
+   baseline owner calls a false positive; a step that failed under `continue-on-error` still
+   reads `conclusion: success` in `gh run view --json jobs`, so failures are counted from the
+   step's log, `gh run view <id> --log`); promotion is dropping `continue-on-error` and adding
    the job to the required checks, both the user's to do.
 8. **Diff**: `git add -A && git diff --cached --binary HEAD` in the scratch worktree is the proposed
    change: manifest and lockfile, config, baseline file, CI step. Show it with the negative

@@ -19,10 +19,15 @@ def summary(runs):
     reruns = f"needed a rerun: {len(runs) - len(first)} of {len(runs)} successful runs"
     if not first:
         return f"unavailable: no first-attempt success; {reruns}"
-    times = [seconds(r) for r in first]
+    # shortcut: GitHub bumps updatedAt on old runs (seen 156 days later), so anything over the 6h hosted-job limit is dropped; use the jobs API if real runs exceed it.
+    timed = [r for r in first if seconds(r) <= 21600]
+    stale = f"; {len(first) - len(timed)} dropped: updatedAt over 6h after start" if len(timed) < len(first) else ""
+    if not timed:
+        return f"unavailable: no usable end time{stale}; {reruns}"
+    first, times = timed, [seconds(r) for r in timed]
     # gh lists newest first.
     return (f"median {statistics.median(times):g}s, max {max(times)}s over {len(first)} runs, "
-            f"{first[-1]['headSha'][:7]}..{first[0]['headSha'][:7]}; {reruns}; latest run {first[0]['databaseId']}")
+            f"{first[-1]['headSha'][:7]}..{first[0]['headSha'][:7]}{stale}; {reruns}; latest run {first[0]['databaseId']}")
 
 
 if __name__ == "__main__":

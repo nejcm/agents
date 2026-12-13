@@ -33,6 +33,14 @@ class CiBaselineTest(unittest.TestCase):
         self.assertEqual(ci_baseline.summary([dict(run("b", 900), conclusion="failure"), dict(run("a", 60), conclusion="success")]),
                          "median 60s, max 60s over 1 runs, aaaaaaa..aaaaaaa; needed a rerun: 0 of 1 successful runs; latest run 97")
 
+    def test_a_run_whose_updated_at_was_bumped_later_is_dropped(self):
+        bumped = dict(run("c", 100), updatedAt="2027-04-01T10:00:00Z")
+        self.assertEqual(ci_baseline.summary([bumped, run("b", 100), run("a", 200)]),
+                         "median 150s, max 200s over 2 runs, aaaaaaa..bbbbbbb; 1 dropped: updatedAt over 6h after start; "
+                         "needed a rerun: 0 of 3 successful runs; latest run 98")
+        self.assertEqual(ci_baseline.summary([bumped]),
+                         "unavailable: no usable end time; 1 dropped: updatedAt over 6h after start; needed a rerun: 0 of 1 successful runs")
+
 
 if __name__ == "__main__":
     unittest.main()

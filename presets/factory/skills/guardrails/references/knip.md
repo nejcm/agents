@@ -9,9 +9,11 @@ flags and file names below are from <https://knip.dev> as read on 2026-12-13
 [reject new suppressions](https://knip.dev/guides/reject-new-suppressions),
 [CI](https://knip.dev/guides/using-knip-in-ci)). Recheck them when the installed major is not 6.
 
-Not verified from the docs: the first knip version with bulk suppressions (the page names none),
-so step 2 checks the installed one; and the package managers' exact-version flags, which come
-from each manager's own help.
+Run live on 2026-12-13 with knip 6.55.0 (npm 11, pnpm 11.3, yarn 1.22, bun 1.4; GitHub-hosted
+`ubuntu-latest`): the installs, the baseline, the negative control and the CI step below. Bulk
+suppressions first shipped in 6.55.0 ("Support bulk suppressions (#1532)", its
+[release notes](https://github.com/webpro-nl/knip/releases/tag/knip%406.55.0); `knip@6.54.0
+--help` lists no `--suppress-all`); step 2 still checks the installed one.
 
 ## Detect
 
@@ -27,16 +29,16 @@ from each manager's own help.
 Steps 4 to 7 of [adopt.md](adopt.md#steps), in the scratch worktree, with the repo's package
 manager (`npm` shown; `pnpm add -D --save-exact`, `yarn add -D --exact`, `bun add -d --exact`).
 
-1. **Install pinned**: knip 6 needs Node.js 20.19.0 or later, else stop. After the repo's own
-   install command:
+1. **Install pinned**: knip 6.55.0 needs Node.js `^20.19.0 || >=22.12.0` (`npm view knip
+   engines`), else stop. After the repo's own install command:
 
    ```bash
    npm view knip version
    npm install -D --save-exact knip@<that version>
    ```
 
-   `typescript` and `@types/node` are peer dependencies; add them the same way only when
-   missing. Add the script `"knip": "knip"`.
+   No peer dependencies (`npm view knip peerDependencies` is empty). Add the script
+   `"knip": "knip"`. Below, `npx knip` is `pnpm exec knip`, `yarn knip` or `bunx knip` elsewhere.
 2. **Bulk suppressions present**: `npx knip --help | grep -e --suppress-all`. No match: this
    version has no native baseline, stop.
 3. **Config**: none to start (defaults: entry `index.{js,ts}`, `src/index.{js,ts}`, project
@@ -65,6 +67,7 @@ manager (`npm` shown; `pnpm add -D --save-exact`, `yarn add -D --exact`, `bun ad
    ```yaml
    - name: knip (advisory)
      continue-on-error: true
+     shell: bash
      run: |
        set -e
        npx knip --check-suppressions
@@ -87,8 +90,21 @@ manager (`npm` shown; `pnpm add -D --save-exact`, `yarn add -D --exact`, `bun ad
    file is untouched: the base copy is read through `--suppressions-location` ("Path to the
    suppressions file", [CLI](https://knip.dev/reference/cli)) and removed when the step ends. The
    fetch names the base ref itself, so it works at any checkout depth, and adds `--depth=1` only
-   to a shallow clone (on a full one it would cut the history later steps use). Not in the docs:
-   how the flag resolves a path outside the project root, so the copy sits beside the original.
+   to a shallow clone (on a full one it would cut the history later steps use). `shell: bash`
+   because a Windows runner's default shell is PowerShell. The flag also takes a path outside the
+   project root, absolute or relative to the working directory; a path with no file there means
+   no suppressions, so every baselined finding is reported and the run exits 1.
+
+   A checkout with `persist-credentials: false` in a private repo has no credentials for that
+   fetch (`fatal: could not read Username`, exit 128, so the step fails on every run). There,
+   add `env: GH_TOKEN: ${{ github.token }}` to the step and replace the lines from `depth=""` to
+   `git show` with:
+
+   ```bash
+   trap 'rm -f .knip-suppressions.base.json' EXIT
+   gh api -H "Accept: application/vnd.github.raw" \
+     "repos/$GITHUB_REPOSITORY/contents/.knip-suppressions.json?ref=<base>" > .knip-suppressions.base.json || exit 0
+   ```
 
 ## Keeping it
 
