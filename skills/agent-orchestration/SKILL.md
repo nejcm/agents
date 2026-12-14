@@ -104,8 +104,11 @@ advisory signals, not automatic model switches.
 | `xhigh`  | One narrow, high-stakes decision where extra reasoning has clear value  |
 | `max`    | Extra-depth execution for a bounded Builder task routed to Luna when latency and token cost are acceptable |
 
-Default Planner and Reviewer/Judge roles to `high` when the work benefits from
-it. Use at most one automatic `xhigh` delegate. Use `max` only for an explicitly
+Default Planner and Reviewer/Judge roles to `high`. Pass the chosen effort
+explicitly on every dispatch, host-native subagents included (Claude `Agent`
+takes `effort`); an omitted effort runs at the host default, not the one chosen
+here. This section is the instruction a tool's "set effort only when asked"
+rule waits for. Use at most one automatic `xhigh` delegate. Use `max` only for an explicitly
 requested, bounded Luna task; never select an unbounded host mode such as
 `ultracode`, or an effort that delegates on its own such as Codex `ultra`.
 Verify supported efforts for the resolved release and host rather than
@@ -190,7 +193,7 @@ Send only the context needed to complete and verify the assignment:
 ```text
 Objective: <specific outcome>
 Success criteria: <observable result>
-Role / effort: <selected above>
+Role / effort: <role>, <low|medium|high|xhigh>, the same value passed as the dispatch call's effort
 Target: <repo, exact base/head SHAs after `git fetch`; base is the remote base ref (e.g. origin/<base>), never a local branch>
 Context: <relevant entry points, governing docs, facts, links>
 Checked: <commands already run, results, and revision checked>

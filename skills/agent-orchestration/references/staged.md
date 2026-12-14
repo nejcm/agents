@@ -26,8 +26,8 @@ phase table is the phase state, not your memory or a summary.
    reason. "Nothing beyond tests", "in-process" or a restated test command is
    neither. Ask the user the open questions in one grilling round in this
    session, then get the plan approved once. Save it outside the repo and pass
-   it to delegates by path. The plan keeps one roles-and-caps block (model per
-   role, one review cap value), edited in place when the user changes it, never
+   it to delegates by path. The plan keeps one roles-and-caps block (model and
+   effort per role, one review cap value), edited in place when the user changes it, never
    appended to. After approval, append this run block to the plan file
    verbatim, with the path filled in, and update the table after each step, so the gate survives
    compaction even when this skill's text does not:
@@ -36,7 +36,8 @@ phase table is the phase state, not your memory or a summary.
    ## Run state
    Before every dispatch and commit, re-read this file and <absolute path of
    this staged.md>. Per phase: build → review loop until Clean → Verifier runs `Live:` (or
-   record skip reason) → commit. No cell may be filled from memory.
+   record skip reason) → commit. No cell may be filled from memory. Every
+   dispatch passes the role's effort from the roles-and-caps block.
 
    | Phase | Build SHA | Clean-review SHA | Verify report or skip reason | Commit SHA |
    | ----- | --------- | ---------------- | ---------------------------- | ---------- |

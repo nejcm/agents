@@ -12,6 +12,8 @@ list for flags and IDs; never invent them.
 ## Host
 
 - Never shell out to your own host's CLI; use its native subagents.
+- Native subagents take model and effort as arguments; pass both. An omitted
+  effort silently runs at the host default.
 - Under T3 Code, use `delegate_task` for any provider it enables.
 - `command -v` proves install, not auth. A dispatch that failed to launch is a
   blocker, not a finding.
