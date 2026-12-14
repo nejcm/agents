@@ -1,6 +1,6 @@
 # agents
 
-Global [ULIS](https://github.com/nejcm/ulis) configuration source for AI coding assistants.
+My global [ULIS](https://github.com/nejcm/ulis) configuration source for AI coding clankers.
 
 This repo is a single source of truth that generates native config for:
 
