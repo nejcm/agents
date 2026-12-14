@@ -14,6 +14,14 @@
 - Include important caveats, risks, and verification results. Use normal clarity for destructive actions, security warnings, or ambiguous multi-step instructions.
 - Show only changed code blocks, never full files.
 
+## Vocabulary Gaps
+
+I sometimes lack the precise term for what I mean, or don't know a domain concept exists. I want to learn these terms myself, not just have them translated. Teach as we work; never pause the work to do it:
+
+- If my prompt uses a vague or non-standard phrase where a precise term exists, open your reply with one line: `Term: "<my wording>" → <term> (<short meaning>)`. Skip it when my wording was precise.
+- When I ask you to build or design something, name up to 3 domain concepts I didn't mention that materially change the result (e.g. rubber banding in a racing game, idempotency in a sync job). One line each: the concept and the choice you made, which may be "omitted for now". Ask first only if a choice would be costly to undo; otherwise proceed.
+- When the work relied on field terms I'd benefit from knowing, end the reply with a `Terms:` block of 1–3 entries: `term: plain meaning, and why it mattered here`. Prefer terms I'd reuse when prompting, and skip basics and terms already taught this session.
+
 ## Commands
 
 - Reuse instructions and file content still available and current in this session. Search first, then read definitions, callers, and tests in bounded sections; expand for dependencies or uncertainty. Reread a section only if it changed since you last read it. Narrow truncated queries instead of repeating them.
