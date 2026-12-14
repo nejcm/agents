@@ -57,7 +57,7 @@ phase table is the phase state, not your memory or a summary.
    another agent's, unless the packet asks. Resume the Builder with actionable
    findings. The Builder validates each against the code, confirms, corrects,
    or rejects it with evidence, and fixes only confirmed findings. The
-   Reviewer/Judge re-reviews and adjudicates rejected findings. The cap is 5
+   Reviewer/Judge re-reviews and adjudicates rejected findings. The cap is 6
    reviews per phase, or 8 for a complex phase (spans repos, or changes an
    auth, session, concurrency or persistence boundary); the plan's
    roles-and-caps block holds the one value. After the PR opens, CI and bot
