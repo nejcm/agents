@@ -44,6 +44,8 @@ phase table is the phase state, not your memory or a summary.
 
    | Phase | Tier | Build SHA | Clean-review SHA | Verify report or skip reason | Commit SHA |
    | ----- | ---- | --------- | ---------------- | ---------------------------- | ---------- |
+
+   Final (multi-phase): approved head SHA | final verify report or skip reason, same SHA
    ```
 
    Then run every phase without further checkpoints; only the
@@ -115,13 +117,23 @@ phase table is the phase state, not your memory or a summary.
    failed and affected flows, once the fixes are in. Repeat until they pass or
    a blocker is reported (at most step 3's cap, then escalate as in step 3). Run a
    full review again only when the fix changed scope or affected boundaries.
-6. **Final review:** with more than one phase, assign fresh Reviewer/Judges
-   (review routing, at the highest phase tier) to the whole branch diff against the plan's success
-   criteria, looking for what per-phase reviews could not see: integration
-   between phases, leftovers, and scope drift. Findings go to a fresh Builder
-   through step 3's loop. Its approval of the final head is the run's review
-   approval. With one phase, the last Reviewer/Judge approval of the head (step 3
-   or 5) is that approval. Either way the reviewer returns the SHA it approved.
+6. **Final review and verify:** with more than one phase, assign fresh
+   Reviewer/Judges (review routing, at the highest phase tier) to the whole
+   branch diff against the plan's success criteria, looking for what per-phase
+   reviews could not see: integration between phases, leftovers, and scope
+   drift. Findings go to a fresh Builder through step 3's loop. Its approval of
+   the final head is the run's review approval. With one phase, the last
+   Reviewer/Judge approval of the head (step 3 or 5) is that approval. Either
+   way the reviewer returns the SHA it approved.
+
+   With more than one phase, once the review is Clean, dispatch a Verifier on
+   that head to run every runnable plan success criterion, including flows that
+   cross phases, under step 4's evidence, authorization and skip rules. Record
+   the SHA, report path and any uncovered criteria in the run state. Failures
+   go through step 5 at the highest phase tier, with their own cap. After any
+   fix, repeat the whole-branch review and the full final verification on the
+   new head, carrying round counts forward. Finish only when the review
+   approval and the verification (or its recorded skip) name the same head.
 
    Every approving review also returns a merge-danger call: **one-way door**
    (an irreversible data change, a removed public API or protocol, anything a
