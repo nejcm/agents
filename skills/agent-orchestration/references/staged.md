@@ -18,7 +18,9 @@ phase table is the phase state, not your memory or a summary.
    separately reviewable unit with its own success criteria and checks. With a
    user-supplied plan, it checks rather than rewrites: every phase has success
    criteria and checks, the seams are named, the order works; the plan's own
-   phases stay, but it adds any missing `Live:` lines. Either way it returns
+   phases stay, but it adds any missing `Live:` lines. Either way every phase
+   gets a `Tier:` line (risk tier per `../SKILL.md`, with the trigger or one
+   line of reason), and it returns
    open questions instead of guessing at them, and every phase gets a `Live:`
    line naming at least one check a
    Verifier runs that the test suite does not already cover (the CLI, server,
@@ -26,9 +28,9 @@ phase table is the phase state, not your memory or a summary.
    reason. "Nothing beyond tests", "in-process" or a restated test command is
    neither. Ask the user the open questions in one grilling round in this
    session, then get the plan approved once. Save it outside the repo and pass
-   it to delegates by path. The plan keeps one roles-and-caps block (model and
-   effort per role, one review cap value), edited in place when the user changes it, never
-   appended to. After approval, append this run block to the plan file
+   it to delegates by path. The plan keeps one roles-and-caps block (the risk
+   tier table with any user overrides: model, effort, reviewer count and review
+   cap per tier), edited in place when the user changes it, never appended to. After approval, append this run block to the plan file
    verbatim, with the path filled in, and update the table after each step, so the gate survives
    compaction even when this skill's text does not:
 
@@ -37,10 +39,11 @@ phase table is the phase state, not your memory or a summary.
    Before every dispatch and commit, re-read this file and <absolute path of
    this staged.md>. Per phase: build → review loop until Clean → Verifier runs `Live:` (or
    record skip reason) → commit. No cell may be filled from memory. Every
-   dispatch passes the role's effort from the roles-and-caps block.
+   dispatch passes the model and effort for the phase's tier from the
+   roles-and-caps block. A tier only rises; record the reason when it does.
 
-   | Phase | Build SHA | Clean-review SHA | Verify report or skip reason | Commit SHA |
-   | ----- | --------- | ---------------- | ---------------------------- | ---------- |
+   | Phase | Tier | Build SHA | Clean-review SHA | Verify report or skip reason | Commit SHA |
+   | ----- | ---- | --------- | ---------------- | ---------------------------- | ---------- |
    ```
 
    Then run every phase without further checkpoints; only the
@@ -51,16 +54,16 @@ phase table is the phase state, not your memory or a summary.
    plan, earlier phase commits, report paths) rather than a prior Builder's
    session; require changed files and executed checks. Steps 3–5 resume this
    same Builder.
-3. **Review & fix loop:** assign an independent Reviewer/Judge with the plan,
-   phase, and diff, briefed per `code-review`. Its `Verify with:` lists the
-   phase's checks; reviewers run only those, never a full suite alongside
+3. **Review & fix loop:** assign the phase tier's independent Reviewer/Judges
+   with the plan, phase, and diff, briefed per `code-review`. Its `Verify
+   with:` lists the phase's checks; reviewers run only those, never a full suite alongside
    another agent's, unless the packet asks. Resume the Builder with actionable
    findings. The Builder validates each against the code, confirms, corrects,
    or rejects it with evidence, and fixes only confirmed findings. The
-   Reviewer/Judge re-reviews and adjudicates rejected findings. The cap is 6
-   reviews per phase, or 8 for a complex phase (spans repos, or changes an
-   auth, session, concurrency or persistence boundary); the plan's
-   roles-and-caps block holds the one value. After the PR opens, CI and bot
+   Reviewer/Judge re-reviews and adjudicates rejected findings; with two
+   reviewers, a round is Clean only when both are. The cap is the phase tier's
+   review cap from the roles-and-caps block; a tier raised mid-phase raises
+   the cap and reviewer count from the next round. After the PR opens, CI and bot
    rounds continue the last phase's count; live-verification fixes (step 5)
    count separately. Each re-review finding carries `caused-by-last-fix:
    yes/no` and `adds-mechanism: yes/no`. Stop and take it to the user, with
@@ -112,8 +115,8 @@ phase table is the phase state, not your memory or a summary.
    failed and affected flows, once the fixes are in. Repeat until they pass or
    a blocker is reported (at most step 3's cap, then escalate as in step 3). Run a
    full review again only when the fix changed scope or affected boundaries.
-6. **Final review:** with more than one phase, assign a fresh Reviewer/Judge
-   (review routing) to the whole branch diff against the plan's success
+6. **Final review:** with more than one phase, assign fresh Reviewer/Judges
+   (review routing, at the highest phase tier) to the whole branch diff against the plan's success
    criteria, looking for what per-phase reviews could not see: integration
    between phases, leftovers, and scope drift. Findings go to a fresh Builder
    through step 3's loop. Its approval of the final head is the run's review

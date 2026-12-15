@@ -39,13 +39,11 @@ override that.
 
 How to apply:
 
-- Route by uncertainty, scope, and correctness risk, not file count. Simple work
-  has a clear spec and a cheap, decisive check. Medium work needs integration
-  judgment. Complex work crosses architectural boundaries, has ambiguous
-  requirements, or carries high blast radius.
-- Escalate Luna to Sol, then Sol to Opus and Fable when the work exceeds its tier
-  or one corrected retry still fails. Do not keep a complex task on Sol merely
-  because the local host only exposes GPT models.
+- Route by the work's risk tier (below), not file count.
+- When a Builder's corrected retry fails, raise its effort one step (Sonnet
+  to `high`, Luna to `xhigh`) and retry once; if that fails too, or the work
+  exceeds its tier, move to the next tier's Builder. Do not keep a `high`-tier
+  task on Sol merely because the local host only exposes GPT models.
 - Verify tools and isolation before choosing a model. Complex design can go to
   Fable or Opus separately.
 - Discover capacity before a fallback. Prefer another capable model in the
@@ -54,12 +52,42 @@ How to apply:
 - User choices override defaults. Never review a delegate's work in that same
   delegate session. Never use Luna or a thin wrapper as the substantive reviewer.
 
+## Risk tier
+
+Rate each unit of work — a task, or each phase of a staged plan — `low`,
+`medium` or `high`, by blast radius and correctness risk:
+
+- `low`: clear spec and a cheap, decisive check.
+- `medium`: needs integration judgment.
+- `high`: crosses architectural boundaries, has ambiguous requirements, or
+  carries high blast radius. Always `high` when it spans repos, changes an
+  auth, session, concurrency or persistence boundary, or makes a one-way-door
+  change (irreversible data change, removed public API or protocol).
+
+The tier sets the defaults below; explicit user choices override them.
+
+| Tier | Builder, at effort | Reviewers | Reviewer effort | Review cap |
+| ---- | ------------------ | --------- | --------------- | ---------- |
+| `low` | Sonnet `medium`, or Luna `high` | 1, cross-family | `medium` | 4 |
+| `medium` | Opus, Sol or Neon, `medium` | 1, cross-family | `high` | 6 |
+| `high` | Opus, Astra or Neon, `high` | 2: cross-family, plus Fable from another family than the first | `high` | 8 |
+
+Builder effort belongs to the model, not the tier alone: a less capable model
+runs at higher effort for the same work. A Luna `xhigh` retry does not count
+toward the one automatic `xhigh` delegate.
+
+The tier only rises. Any agent that finds a `high` trigger or more risk than
+rated reports it; raise the tier and apply it from the next dispatch. Never
+lower it after the plan is approved. A review spanning several units uses the
+highest tier among them. The tier does not decide whether live verification
+runs; whether the change is runnable does.
+
 ## Capability roles
 
 | Role | Routing |
 | ---- | ------- |
 | Planner | Fable, then Opus for complex or ambiguous plans; Opus or Sol for medium plans; Opus or Sonnet for simple task breakdowns |
-| Builder | Sonnet or Luna for very simple work; Opus or Sol for medium work; Opus for complex work |
+| Builder | By risk tier |
 | Reviewer/Judge | Select from the author's family using the review routing below |
 | Verifier | Opus or Sol when computer-use is needed; Sonnet or Luna for CLI or API checks. Read-only; reports evidence, never fixes |
 | Security reviewer | Only when the user asks: read-only reviewer briefed to read `../security-code-review/SKILL.md`; pick the model via review routing at `high`. Otherwise the Reviewer/Judge's general security pass covers it |
@@ -71,9 +99,9 @@ When Fable is not available default to Opus.
 
 Review cross-family, chosen from the actual author of each artifact: Claude
 (Fable, Opus, Sonnet) work goes to GPT Sol or Antigravity Neon, GPT work to
-Opus or Antigravity Neon. Any other family defaults to a Claude reviewer. For
-very complex work or changes touching crucial systems, add a second reviewer
-from a different family than the first; prefer Fable.
+Opus or Antigravity Neon. Any other family defaults to a Claude reviewer. The
+risk tier sets the reviewer count; a `high` tier's second reviewer comes from
+a different family than the first, preferring Fable.
 
 Apply this to plans, implementations, and substantive fixes. Track the actual
 model that authored the artifact, including after a fallback; a GPT wrapper
@@ -92,7 +120,8 @@ may override this routing; report the actual model and any lost independence.
 
 ## Effort
 
-Choose effort from risk and ambiguity, independently of role. Reasoning effort
+Builder effort comes paired with its model from the risk tier table. For
+other roles, choose effort from risk and ambiguity. Reasoning effort
 controls thought per step, not how long an agent may continue. Skill names are
 advisory signals, not automatic model switches.
 
@@ -104,7 +133,8 @@ advisory signals, not automatic model switches.
 | `xhigh`  | One narrow, high-stakes decision where extra reasoning has clear value  |
 | `max`    | Extra-depth execution for a bounded Builder task routed to Luna when latency and token cost are acceptable |
 
-Default Planner and Reviewer/Judge roles to `high`. Pass the chosen effort
+Default the Planner to `high`. Builder and Reviewer/Judge effort come from the
+risk tier; a standalone review without one defaults to `high`. Pass the chosen effort
 explicitly on every dispatch, host-native subagents included (Claude `Agent`
 takes `effort`); an omitted effort runs at the host default, not the one chosen
 here. This section is the instruction a tool's "set effort only when asked"

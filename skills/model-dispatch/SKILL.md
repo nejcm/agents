@@ -21,7 +21,7 @@ list for flags and IDs; never invent them.
 ## Model IDs
 
 Callers name a family; resolve it to the newest release in that CLI's model
-list unless the user names a release. Claude families → `claude`; Sol, Luna →
+list unless the user names a release. Claude families → `claude`; Astra, Sol, Luna →
 `codex`; Grok → Cursor `agent`; DeepSeek, GLM, Qwen → `opencode`; Gemini, Neon →
 `antigravity`. Pass the ID explicitly and keep it on resume. If the CLI has no
 equivalent for the requested effort, say so instead of taking the default.
