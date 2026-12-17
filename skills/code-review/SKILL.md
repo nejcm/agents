@@ -50,6 +50,11 @@ Before reporting a finding, check it against the callers, guards and tests that 
 code, and drop it if they rule it out. Label defects the base already has separately from
 regressions this change introduces. Zero findings is a valid result.
 
+Ask for a test only when you name the realistic regression and why the existing checks miss it;
+asking for a test of a rare edge case or UI polish, or a bare "add a test", is Minor (a real bug in
+that edge case keeps its own severity). Flag unneeded code, guards and low-value tests this diff
+adds, and say whether to delete, trim, or fold each; never ask to remove an existing test.
+
 ## 1. Pin The Range
 
 Resolve the fixed point:

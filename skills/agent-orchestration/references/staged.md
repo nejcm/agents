@@ -74,7 +74,10 @@ phase table is the phase state, not your memory or a summary.
      field; the reviewer's call stands, don't re-judge it. This covers a fix
      that adds a module, store or protocol, which is a plan change;
    - the last allowed review still has confirmed findings. At the cap, stop:
-     checking the fixes yourself is not a review round.
+     checking the fixes yourself is not a review round;
+   - review fixes have grown the diff meaningfully past what the plan scoped (compare
+     `git diff --shortstat origin/<base>...HEAD` after each fix round with the round before).
+     Scope creep from reviewers is a plan change.
 
    A Builder that needs a new module, store or protocol asks before adding it.
    Port a fix to sibling repos only after its own re-review is clean, then

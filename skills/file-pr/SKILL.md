@@ -20,6 +20,7 @@ and I have forgotten why this branch exists.
   recent merged PRs targeted.
 - **Verify** before filing, not after: relevant lint, types, and tests pass locally. Do not
   open a PR on work you know is broken.
+- **Check** the title, body and any attachments for secrets and private details.
 - **Open a real PR, not a draft**, so CI and any review automation runs. Draft only when
   explicitly asked.
 
@@ -37,6 +38,10 @@ Updating a PR that already exists:
 ```bash
 gh pr edit <number> --title "..." --body-file pr.md
 ```
+
+If `gh pr create` fails on the GraphQL rate limit, open it over REST:
+`gh api repos/{owner}/{repo}/pulls -f title=... -f head=... -f base=... -F body=@pr.md`, with the
+branch already pushed and `-F draft=true` for a draft.
 
 Report the PR number and URL when you are done.
 
@@ -63,6 +68,9 @@ Shape:
 
 - <what changed>
 - <what changed>
+
+<1 sentence: how you proved it (a repro run, a before/after, a scenario); say so when no
+permanent test was kept.>
 ```
 
 List deferrals the user approved under `Known and accepted`, one line each with the reason and,

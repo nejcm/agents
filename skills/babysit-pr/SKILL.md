@@ -37,12 +37,19 @@ comments") does steps 2–5 for review findings only; `check` ("is it green?") i
 
 1. **Wait** with the host's PR monitor when there is one (T3 `watch_pull_request`, the Claude
    app's Auto-fix); otherwise `gh pr checks <n> --watch` as a background command. Wait until every
-   check on the head SHA has finished and each review bot has reviewed that SHA. Copilot does not
+   check on the head SHA has finished and each review bot has reviewed that SHA. A wake that needs no
+   action ends the turn silently; never post "still waiting". When GraphQL is rate-limited
+   (`gh api rate_limit --jq .resources.graphql`), read the PR and checks over REST
+   (`gh api --paginate repos/{owner}/{repo}/pulls/<n>`, `.../commits/<sha>/check-runs`,
+   `.../commits/<sha>/status`). Thread state and resolution are GraphQL-only: stop and report when
+   the limit resets (`.resources.graphql.reset`) instead of polling. Copilot does not
    re-review pushes by default: `gh pr edit <n> --add-reviewer @copilot`. A bot with no review on
    the SHA ~10 min after the checks finish is reported as missing, never assumed clean.
 2. **Collect** everything before fixing anything, in this order:
    - **Conflicts**: `gh pr view <n> --json mergeable,mergeStateStatus`. `CONFLICTING` or `BEHIND`
-     needs a base update: stop and report it rather than chase CI on a stale base.
+     needs a base update: stop and report it rather than chase CI on a stale base. `git fetch`, then
+     check whether new base commits make the PR obsolete (the problem is already fixed or the code it
+     changes is removed): report it, never rebase, and ask before closing.
    - **Failed checks**: read `gh run view <run-id> --log-failed`, not the check name. Only a
      failure in code this diff touches gets a fix. A failure elsewhere is pre-existing (red on the
      base's merge-base too) or a stale base: report either. Flaky or infra failures get one
@@ -84,9 +91,10 @@ comments") does steps 2–5 for review findings only; `check` ("is it green?") i
    attests reviews per SHA (`ship-it`) re-attests here.
 5. **Reply** after the push so replies cite the commit: on each thread
    (`addPullRequestReviewThreadReply`) post `fixed in <sha>` or the disproof (for a human, the
-   one the user agreed to). Resolve bot threads (`resolveReviewThread`); leave a human's thread
+   one the user agreed to): conclusion first, then the `file:line` or output that backs it.
+   Resolve each bot thread (`resolveReviewThread`) only after its reply posted; leave a human's thread
    for its reviewer to resolve. Answer comment-only findings in one PR comment listing each
-   disposition. Pass every body from a file (`-F body=@reply.md`).
+   disposition. Pass every body from a file (`-F body=@reply.md`) and check it for secrets and private details.
 6. **Repeat** from step 1. Done means every check green on the head SHA, no conflicts, and every
    review finding dispositioned.
 
@@ -94,7 +102,7 @@ comments") does steps 2–5 for review findings only; `check` ("is it green?") i
 
 Stop that PR, leave it open, and report the reason when:
 
-- The PR conflicts or is behind its base.
+- The PR conflicts, is behind its base, or is obsolete (step 2).
 - CI is still red after the fix-round cap, or the only failures are pre-existing, flaky or infra.
 - Review findings are still open, or a fix still disputed, after the fix-round cap, or a finding
   needs the user's call.
