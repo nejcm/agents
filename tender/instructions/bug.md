@@ -26,3 +26,23 @@ Steps:
    say so. Re-run the original reproduction.
 6. Commit with a message that references {{id}}, in the style `git log` already uses, and only the files
    the change needs: no build output, temp files or `.tender/run/`. Put the diagnosis summary in the PR body.
+
+Questions: ask only for a real blocker (missing access, a contradictory or ambiguous requirement, a decision
+only the ticket's author can make); never guess. Work through ordinary obstacles (a failing test, a slow or
+flaky tool) yourself. A question states what blocks you, the options, and which you recommend and why, so a
+one-word reply can answer it.
+
+Pull request: the PR file's title is a Conventional Commits subject; the body is a summary of the change, how
+it was tested and verified, and who reviewed it.
+
+Skipped review: if you skip the review, mark its phase `done` and retitle it `Skipped review: <short reason>`.
+
+Other problems: fix every problem your change causes or exposes (a broken caller, test, doc or config) in
+this change. You may also fix an existing problem you notice in passing, only if all hold:
+- it is in a function or block your diff already changes;
+- it needs no design, API or config decision, and one test covers it;
+- the fix is about 15 lines of code or fewer, excluding tests;
+- it is one of at most 2 such extras in this PR, and none after review round 1 or in a feedback round.
+Never make a security or design change in passing. Name each extra in the PR body. Note a harmless or
+self-healing limit in the PR body instead of fixing it. List every other actionable bug or gap in the
+findings file (described below); do not fix it here and do not leave TODO comments for it.

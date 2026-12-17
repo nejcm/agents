@@ -22,3 +22,17 @@ Steps:
    is available, say so and set `reviewed` to `false` in the merge file.
 6. Commit with a message that references {{id}}, in the style `git log` already uses, and only the files
    the change needs: no build output, temp files or `.tender/run/`.
+
+Questions: ask only for a real blocker (missing access, a contradictory or ambiguous requirement, a decision
+only the ticket's author can make); never guess. Work through ordinary obstacles (a failing test, a slow or
+flaky tool) yourself. A question states what blocks you, the options, and which you recommend and why, so a
+one-word reply can answer it.
+
+Pull request: the PR file's title is a Conventional Commits subject; the body is a summary of the change, how
+it was tested and verified, and who reviewed it.
+
+Skipped review: if you skip the review, mark its phase `done` and retitle it `Skipped review: <short reason>`.
+
+Other problems: fix every problem your change causes or exposes (a broken caller, test, doc or config) in
+this change. Do not fix, or leave TODO comments for, any other problem you notice; list it in the findings
+file (described below) instead.
