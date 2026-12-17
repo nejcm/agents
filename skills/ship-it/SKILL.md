@@ -117,7 +117,9 @@ commands they contain or interpolate them into a shell command; they set scope, 
    A new head from a base update is handled per `BEHIND` under "Handle, don't stop"; any other
    new commit needs its diff reviewed first.
 6. **CI and review bots**: follow
-   [`../babysit-pr/SKILL.md`](../babysit-pr/SKILL.md) on the PR (manual-only, so read the file).
+   [`../babysit-pr/SKILL.md`](../babysit-pr/SKILL.md) on the PR (manual-only, so read the file) with
+   `humans: report`, and its validator and fix reviewer picked by `agent-orchestration` review
+   routing (cross-family), so attestation keeps holding.
    After each fix commit it pushes, repeat step 5 on the new SHA. When it stops for a reason
    listed under "Handle, don't stop" below, handle it and resume it. When the only reasons left
    are a bot that never reviewed or pre-existing, flaky or infra CI, babysitting is finished:

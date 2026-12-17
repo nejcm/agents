@@ -1,5 +1,5 @@
 interface:
   display_name: "Babysit PR"
-  short_description: "Get a PR's CI green and resolve review-bot findings"
+  short_description: "Get PRs' CI green and address their review findings"
 policy:
   allow_implicit_invocation: false

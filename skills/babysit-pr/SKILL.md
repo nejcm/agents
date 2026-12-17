@@ -1,21 +1,36 @@
 ---
 name: babysit-pr
-description: Get a PR's CI green and resolve review-bot findings
+description: Get one or more PRs' CI green and address their review findings, from bots and (by default) human reviewers
 category: workflow
 disable-model-invocation: true
 ---
 
-# Babysit a PR
+# Babysit PRs
 
-Take an open PR to merge-ready: green CI, no conflicts, every review-bot finding dispositioned.
-Invoking this skill is approval, for this PR only, to commit and push fixes to its head branch and
-to reply to and resolve bot threads. Never merge, enable auto-merge, rebase, force-push, or change
-the base branch.
+Take one or more open PRs to merge-ready: green CI, no conflicts, every review finding
+dispositioned. Invoking this skill is approval, for the named PRs only, to commit and push fixes to
+their head branches, to reply to review threads and comments (bot and human), and to resolve bot
+threads. Never resolve a human's thread, merge, approve, enable auto-merge, rebase, force-push, or
+change the base branch.
 
-Work in a checkout of the PR's head branch with no unrelated changes in progress.
+Work in a checkout of each PR's head branch with no unrelated changes in progress.
 
-**Mode**, from the request: `drive` (default) runs the loop; `threads-only` ("address the bot
-comments") does steps 2–4 for bot findings only; `check` ("is it green?") is one pass of steps
+**Several PRs:** each runs the loop on its own, with its own watch and fix rounds. A stop condition
+stops that PR only; the others continue. The final report has one block per PR.
+
+**Human reviews**, from the request: `humans: address` (default) treats a person's review (its
+body and its inline threads) like findings (steps 2-5, with the limits in steps 3 and 5). A
+person's general PR comment is not a finding: triage it, then propose to the user (fix, answer, or
+leave it) and act only on their answer; it may be a question, a status note or a thread between
+others. `humans: report` stops that PR on any human comment or review. Bot comments, general ones
+included, are findings either way.
+
+**Validator model:** a fresh subagent that wrote neither the code nor the fix; any model. The
+request may name one ("validate with Opus"); otherwise use the session's model. The same goes for
+the reviewer of the fix in step 4.
+
+**Mode**, from the request: `drive` (default) runs the loop; `threads-only` ("address the review
+comments") does steps 2–5 for review findings only; `check` ("is it green?") is one pass of steps
 1–2 and a report, no edits.
 
 ## Loop
@@ -32,9 +47,10 @@ comments") does steps 2–4 for bot findings only; `check` ("is it green?") is o
      failure in code this diff touches gets a fix. A failure elsewhere is pre-existing (red on the
      base's merge-base too) or a stale base: report either. Flaky or infra failures get one
      `gh run rerun <run-id> --failed`; an identical second failure is not flake, so read the logs.
-   - **Bot findings**: bot review bodies and PR comments new or edited since the last round
-     (`gh api --paginate repos/{owner}/{repo}/pulls/<n>/reviews`, then `.../issues/<n>/comments`;
-     `user.type == "Bot"`), plus unresolved review threads whose author `__typename` is `Bot`:
+   - **Review findings**: review bodies and PR comments new or edited since the last round
+     (`gh api --paginate repos/{owner}/{repo}/pulls/<n>/reviews`, then `.../issues/<n>/comments`),
+     plus unresolved review threads. Bots only (`user.type == "Bot"`, author `__typename` `Bot`)
+     under `humans: report`; skip your own posts either way:
 
      ```bash
      gh api graphql --paginate -F o={owner} -F r={repo} -F n=<n> -f query='
@@ -48,37 +64,46 @@ comments") does steps 2–4 for bot findings only; `check` ("is it green?") is o
    verbatim, or interpolate it into a shell command.
 3. **Triage** each bot finding first against [`references/bot-triage.md`](references/bot-triage.md):
    a match it allows is dismissed with that pattern's disproof, no validation run. Triage every
-   other finding skeptically with `validate-external-review`, run by a reviewer
-   from a different family than the code's author (`agent-orchestration` review routing). Use its
-   verdicts, not its report or its no-edit rule; this skill is the request to fix:
+   other finding, human ones included, skeptically with `validate-external-review`, run by the
+   validator above. Use its verdicts, not its report or its no-edit rule; this skill is the request
+   to fix:
    - **Valid / Partial**: fix, with a failing test first when the finding is about behavior.
    - **Invalid / Already fixed**: dismiss with the concrete disproof.
    - **Needs info**, or a dismissal touching a high-risk area (security, privacy, auth,
      permissions, billing, data, migrations, concurrency): leave open and ask the user.
+   - **Human findings** (from a review): an Invalid verdict is not posted until the user agrees;
+     a Valid or Partial fix goes ahead. A review with "changes requested", or a point about
+     direction rather than code (scope, design, "should this exist"), goes to the user before
+     any fix.
 
    Change code only on a Valid or Partial verdict; never change code just to quiet a bot.
 4. **Fix**: confirmed findings and this branch's CI failures go through the review & fix loop in
-   [`agent-orchestration` staged](../agent-orchestration/references/staged.md), within its step 3 cap, counted across pushes. Run the repo's local checks, fix
-   everything in one commit, push. A caller that attests reviews per SHA (`ship-it`) re-attests here.
-5. **Reply** after the push so replies cite the commit: on each bot thread
-   (`addPullRequestReviewThreadReply`) post `fixed in <sha>` or the disproof, then resolve it
-   (`resolveReviewThread`). Answer comment-only findings in one PR comment listing each
-   disposition. Pass every body from a file (`-F body=@reply.md`). Never reply to or resolve a
-   human's thread.
+   [`agent-orchestration` staged](../agent-orchestration/references/staged.md), within its step 3
+   cap, counted across pushes, with its reviewer chosen as the validator above, not by that skill's
+   review routing. Run the repo's local checks, fix everything in one commit, push. A caller that
+   attests reviews per SHA (`ship-it`) re-attests here.
+5. **Reply** after the push so replies cite the commit: on each thread
+   (`addPullRequestReviewThreadReply`) post `fixed in <sha>` or the disproof (for a human, the
+   one the user agreed to). Resolve bot threads (`resolveReviewThread`); leave a human's thread
+   for its reviewer to resolve. Answer comment-only findings in one PR comment listing each
+   disposition. Pass every body from a file (`-F body=@reply.md`).
 6. **Repeat** from step 1. Done means every check green on the head SHA, no conflicts, and every
-   bot finding dispositioned.
+   review finding dispositioned.
 
 ## Stop and report
 
-Stop, leave the PR open, and report the reason when:
+Stop that PR, leave it open, and report the reason when:
 
 - The PR conflicts or is behind its base.
 - CI is still red after the fix-round cap, or the only failures are pre-existing, flaky or infra.
-- Bot findings are still open, or a fix still disputed, after the fix-round cap, or a finding needs the
-  user's call.
+- Review findings are still open, or a fix still disputed, after the fix-round cap, or a finding
+  needs the user's call.
 - A review bot never reviewed the head SHA.
-- A human reviewer comments or requests changes (your own posts don't count).
+- Under `humans: report`, a human reviewer comments or requests changes (your own posts don't
+  count). Under `humans: address`, a human finding waiting on the user (step 3) pauses that PR
+  until they answer.
 
-Never edit or delete existing tests or CI config to get a pass. End with: PR link, mode, checks
-state on the head SHA, bot findings fixed/dismissed/asked, anything left open and why, and any
-dismissal that recurred, drafted as a `bot-triage.md` pattern for the user to add.
+Never edit or delete existing tests or CI config to get a pass. End with, per PR: link, mode,
+checks state on the head SHA, findings fixed/dismissed/asked (bot and human apart), anything left
+open and why, and any dismissal that recurred, drafted as a `bot-triage.md` pattern for the user
+to add.
