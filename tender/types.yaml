@@ -9,5 +9,17 @@ types:
   - name: docs
     match: { labels: ["type:docs"] }
     instructions: instructions/docs.md
+  - name: performance
+    match: { labels: ["type:performance"] }
+    instructions: instructions/performance.md
+  - name: security
+    match: { labels: ["type:security"] }
+    instructions: instructions/security.md
+  - name: refactor
+    match: { labels: ["type:refactor"] }
+    instructions: instructions/refactor.md
+  - name: research
+    match: { labels: ["type:research"] }
+    instructions: instructions/research.md
   - name: default
     instructions: instructions/default.md
