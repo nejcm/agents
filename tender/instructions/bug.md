@@ -18,7 +18,7 @@ Steps:
 3. Fix. Write a regression test that fails for the reported reason, then fix the root cause once, in the
    shared code, after grepping every caller. Make the smallest change that fully solves the ticket: no refactors, options or abstractions it did not ask for. Run {{verify}} and make them pass. Fix the code, not the tests: never skip, weaken or delete a test.
 4. Review and fix. Get a review of the diff against the ticket from a model of another family
-   with `model-dispatch`; fix only the findings you confirm against the code, at most 2 rounds. If none
+   with `model-dispatch`; fix only the findings you confirm against the code, at most 4 rounds. If none
    is available, say so and set `reviewed` to `false` in the merge file.
 5. Verify on the real surface (CLI, API, UI). If the repo has a verification skill
    (`{.agents,.claude,.cursor}/skills/verify-*/`), follow it. For the PR body, note what you ran and

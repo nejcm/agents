@@ -8,7 +8,7 @@ yourself; anything else follows its staged implementation. Either way, these hol
   no open questions is approved; do not wait for anyone.
 - Keep the plan and every report in `.tender/run/` (git ignores it). Record the plan's phases in the
   phases file.
-- Review and fix rounds stop when no confirmed findings remain, or after 2 rounds; list what is still
+- Review and fix rounds stop when no confirmed findings remain, or after 4 rounds; list what is still
   open in the PR body.
 
 Steps:

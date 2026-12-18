@@ -6,7 +6,7 @@ unattended run:
   push and open the PR; never merge.
 - Questions are never asked in this session: write them to the question file and stop.
 - Keep every report in `.tender/run/` (git ignores it).
-- Review and fix rounds stop when no confirmed findings remain, or after 2 rounds; list what is still
+- Review and fix rounds stop when no confirmed findings remain, or after 4 rounds; list what is still
   open in the PR body.
 
 Steps:
