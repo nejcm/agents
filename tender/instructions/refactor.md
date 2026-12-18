@@ -16,7 +16,7 @@ Steps:
 3. Refactor in small steps, running the tests after each. Behavior stays identical: no feature, bug fix
    or public API change. Run {{verify}} and make them pass. Fix the code, not the tests: never skip, weaken or delete a test.
 4. Review and fix. Get a review of the diff against the ticket from a model of another family
-   with `model-dispatch`; fix only the findings you confirm against the code, at most 2 rounds. If none
+   with `model-dispatch`; fix only the findings you confirm against the code, at most 4 rounds. If none
    is available, say so and set `reviewed` to `false` in the merge file.
 5. Commit with a message that references {{id}}, in the style `git log` already uses, and only the files
    the change needs: no build output, temp files or `.tender/run/`.

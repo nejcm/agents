@@ -18,7 +18,7 @@ Steps:
 4. Measure again on the same command and put before and after numbers in the PR body. If there is no real
    gain, say so and open no PR change: list it in the findings file.
 5. Review and fix. Get a review of the diff against the ticket from a model of another family
-   with `model-dispatch`; fix only the findings you confirm against the code, at most 2 rounds. If none
+   with `model-dispatch`; fix only the findings you confirm against the code, at most 4 rounds. If none
    is available, say so and set `reviewed` to `false` in the merge file.
 6. Commit with a message that references {{id}}, in the style `git log` already uses, and only the files
    the change needs: no build output, temp files or `.tender/run/`.
