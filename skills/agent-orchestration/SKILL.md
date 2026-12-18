@@ -98,7 +98,7 @@ When Fable is not available default to Opus.
 ## Review routing
 
 Review cross-family, chosen from the actual author of each artifact: Claude
-(Fable, Opus, Sonnet) work goes to GPT Sol or Antigravity Neon, GPT work to
+(Fable, Opus, Sonnet) work goes to GPT Astra or Antigravity Neon, GPT work to
 Opus or Antigravity Neon. Any other family defaults to a Claude reviewer. The
 risk tier sets the reviewer count; a `high` tier's second reviewer comes from
 a different family than the first, preferring Fable.
