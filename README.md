@@ -31,7 +31,7 @@ The tree mirrors a global `~/.ulis/` source directory:
 | [`presets/`](./presets/) | Skill presets (see [Presets](#presets)) |
 | [`raw/`](./raw/) | Platform-native fragments copied verbatim into generated output |
 | [`tools/`](./tools/) | Build-time helper scripts |
-| [`tender/`](./tender/) | [tender](https://github.com/nejcm/agent-workflow) profile: task types and their instructions; not part of ULIS |
+| [`tender/`](./tender/) | [tender](https://github.com/nejcm/agent-workflow) profile: task types, their instructions and [intake scripts](#tender-intake); not part of ULIS |
 
 ## Quick start
 
@@ -147,6 +147,10 @@ Context7 MCP server is configured. Run once per machine:
 ```bash
 npx ctx7@latest setup
 ```
+
+## tender intake
+
+[`tender/intake/self-report.ts`](./tender/intake/self-report.ts) files tender's own recurring warnings as issues. It runs as an operator rule in the hub's `tender.json` (`hub.intake.rules`, with `"inputs": ["warnings"]` and `"recheck": true`): one finding per warning code seen in at least `--threshold` runs (default 3) within `--days` (default 7), and `--recheck` answers `still` once the code recurs that often after Done. `--detail` adds the affected repos and tickets: use it only on a rule with `"private": true`, never for a public repo such as `nejcm/tender`. Tests: `bun test tender/intake/` (also runs its output through tender's own parsers when `TENDER_DIR`, default `~/Work/tender`, is a tender checkout).
 
 ## Links
 
