@@ -152,17 +152,18 @@ describe("recheck", () => {
 });
 
 describe("script", () => {
-  const ago = (h: number) => hoursAgo(h, Date.now());
+  const start = Date.now();
+  const ago = (h: number) => hoursAgo(h, start);
   const three = { ...snap([1, 2, 3].map((id) => occ(ago(id), id, { repo: "acme-private/repo-x", ticket: `T-424${id}`, ref: `github:acme-private/repo-x#9${id}` }))), since: ago(90 * 24) };
 
   test("prints findings and recheck answers as JSON lines, without detail by default", () => {
     const c = run([], three);
     expect(c.code).toBe(0);
-    const day = (h: number) => ago(h).slice(0, 10);
+    const day = (h: number) => three.occurrences[h - 1]!.at.slice(0, 10);
     expect(c.out).toBe(`${JSON.stringify({ key: "run-file.invalid", title: "tender: A run file tender wrote did not read back", body: `Hint A.\n\nSeen in 3 runs between ${day(3)} and ${day(1)}.` })}\n`);
     expect(c.out).not.toContain("acme-private");
     expect(c.out).not.toContain("T-424");
-    const r = run(["--threshold", "2", "--recheck", "run-file.invalid"], three, { TENDER_DONE_AT: hoursAgo(48, Date.now()) });
+    const r = run(["--threshold", "2", "--recheck", "run-file.invalid"], three, { TENDER_DONE_AT: ago(48) });
     expect(JSON.parse(r.out).state).toBe("still");
   });
 
@@ -179,6 +180,6 @@ describe("script", () => {
     const { parseCollect, parseRecheck } = await import(PROTOCOL);
     const s = { ...three, codes: { ...three.codes, "a_b c": { title: "T", hint: "H" } }, occurrences: [...three.occurrences, ...three.occurrences.map((o) => ({ ...o, code: "a_b c" }))] };
     expect(parseCollect(run(["--detail"], s).out)).toHaveLength(2);
-    expect(parseRecheck(run(["--recheck", "a-b-c"], s, { TENDER_DONE_AT: hoursAgo(48, Date.now()) }).out).state).toBe("still");
+    expect(parseRecheck(run(["--recheck", "a-b-c"], s, { TENDER_DONE_AT: ago(48) }).out).state).toBe("still");
   });
 });
