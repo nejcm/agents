@@ -72,7 +72,7 @@ export function collect(snap: Snapshot, now: number, days: number, threshold: nu
   return found.map(({ code, seen, n }) => {
     const dates = seen.map((o) => o.at.slice(0, 10)).sort();
     const { title, hint } = snap.codes[code]!;
-    return { key: keyOf(code), title: `tender: ${title}`, body: `${hint}\n\nSeen in ${n} runs between ${dates[0]} and ${dates.at(-1)}.${detail ? detailOf(seen) : ""}` };
+    return { key: keyOf(code), title: `tender: ${title}`, body: `${hint}\n\nSeen in ${n} runs between ${dates[0]} and ${dates.at(-1)}.${detail ? detailOf(seen) : ""}` , facts: { code, runs: n } };
   });
 }
 
