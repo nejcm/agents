@@ -30,9 +30,9 @@ npx ctx7@latest library <name> "<query>"
 npx ctx7@latest docs <libraryId> "<query>"
 ```
 
-You MUST call `library` first to obtain a valid library ID UNLESS the user explicitly provides a library ID in the format `/org/project` or `/org/project/version` (the leading `/` is required).
+Call `library` first to get a valid library ID, unless the user gives one in the format `/org/project` or `/org/project/version` (the leading `/` is required).
 
-IMPORTANT: Do not run these commands more than 3 times per question. If you cannot find what you need after 3 attempts, use the best result you have.
+Run these commands at most 3 times per question; after that, use the best result you have.
 
 Never put sensitive or confidential information (API keys, passwords, credentials, personal data, proprietary code) in a query.
 

@@ -26,7 +26,7 @@ I sometimes lack the precise term for what I mean, or don't know a domain concep
 
 - Reuse instructions and file content still available and current in this session. Search first, then read definitions, callers, and tests in bounded sections; expand for dependencies or uncertainty. Reread a section only if it changed since you last read it. Narrow truncated queries instead of repeating them.
 - Copy or move files with shell utilities instead of reading them into context to write them. Use quiet modes (`-q`/`--quiet`/`--silent`) by default.
-- Use absolute paths or the tool's own cwd argument (`git -C <repo>`, `bun --cwd`, `npm --prefix`), not a `cd` prefix: shell state does not persist between calls, so `cd` buys nothing and drifts the working directory.
+- Use absolute paths or the tool's own cwd argument (`git -C <repo>`, `bun --cwd`, `npm --prefix`), not a `cd` prefix, which drifts the working directory.
 - Wait with a completion notification or a condition loop, never `sleep` chained with other commands.
 - If unsure how to do something, use `gh` to search GitHub examples.
 - Run focused checks (typecheck, lint, relevant tests) before declaring work complete, and report their result.

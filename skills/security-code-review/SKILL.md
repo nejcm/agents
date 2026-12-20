@@ -53,8 +53,9 @@ an area was reviewed if its files were unavailable.
   reachability, and meaningful impact are confirmed.
 - **Medium (Needs Verification):** credible, but a source, config, middleware,
   or deployment assumption is unresolved.
-- **Low (omit):** theoretical, unreachable, defense-in-depth, or generic advice
-  without a concrete attack path.
+- **Low (Low-Confidence Notes):** theoretical, unreachable, defense-in-depth, or
+  generic advice without a concrete attack path. List them; they do not affect
+  the verdict.
 
 Do not downgrade a confirmed issue because it needs authentication; state the
 required privilege instead.
@@ -68,7 +69,7 @@ required privilege instead.
   cross-tenant IDOR, privilege escalation.
 - **Medium:** narrower impact or stronger preconditions: reflected XSS, CSRF on
   a state change, path traversal, sensitive information disclosure.
-- **Low:** limited impact or defense-in-depth; report only if concrete and in scope.
+- **Low:** limited impact or defense-in-depth.
 
 Severity is not a substitute for exploitability analysis. Include preconditions,
 affected assets, and blast radius. Use CWE when clear; do not invent CVSS.
@@ -120,6 +121,9 @@ the evidence needed to answer it.
 - Question: [single unresolved question]
 - Why it matters: [possible impact]
 - Evidence needed: [config, caller, middleware, or deployment fact]
+
+### Low-Confidence Notes
+- `path/to/file.ext:123`: [concern, and why it is not confirmed]
 
 ### Reviewed Areas and Gaps
 [Covered checklist areas and unavailable evidence.]
