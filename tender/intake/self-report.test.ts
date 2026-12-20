@@ -33,7 +33,7 @@ describe("collect", () => {
   test("files a code at the threshold, not below", () => {
     expect(collect(snap([occ(hoursAgo(1), 1), occ(hoursAgo(2), 2)]), NOW, 7, 3, false)).toEqual([]);
     const [f] = collect(snap([occ(hoursAgo(1), 1), occ(hoursAgo(2), 2), occ(hoursAgo(3), 3)]), NOW, 7, 3, false);
-    expect(f).toEqual({ key: "run-file.invalid", title: "tender: A run file tender wrote did not read back", body: "Hint A.\n\nSeen in 3 runs between 2026-12-19 and 2026-12-19." });
+    expect(f).toEqual({ key: "run-file.invalid", title: "tender: A run file tender wrote did not read back", body: "Hint A.\n\nSeen in 3 runs between 2026-12-19 and 2026-12-19.", facts: { code: "run_file.invalid", runs: 3 } });
   });
 
   test("counts distinct attempts, and unbound rows by host and UTC hour", () => {
@@ -160,7 +160,7 @@ describe("script", () => {
     const c = run([], three);
     expect(c.code).toBe(0);
     const day = (h: number) => three.occurrences[h - 1]!.at.slice(0, 10);
-    expect(c.out).toBe(`${JSON.stringify({ key: "run-file.invalid", title: "tender: A run file tender wrote did not read back", body: `Hint A.\n\nSeen in 3 runs between ${day(3)} and ${day(1)}.` })}\n`);
+    expect(c.out).toBe(`${JSON.stringify({ key: "run-file.invalid", title: "tender: A run file tender wrote did not read back", body: `Hint A.\n\nSeen in 3 runs between ${day(3)} and ${day(1)}.`, facts: { code: "run_file.invalid", runs: 3 } })}\n`);
     expect(c.out).not.toContain("acme-private");
     expect(c.out).not.toContain("T-424");
     const r = run(["--threshold", "2", "--recheck", "run-file.invalid"], three, { TENDER_DONE_AT: ago(48) });
