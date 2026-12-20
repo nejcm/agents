@@ -8,10 +8,11 @@ Platform-specific source fragments that are injected verbatim into generated con
 raw/
 ├── all/        # Injected into every platform's generated output
 ├── claude/     # Claude Code-specific injections
-└── codex/      # Codex-specific injections
+├── codex/      # Codex-specific injections
+└── opencode/   # OpenCode-specific injections
 ```
 
-Other platforms ULIS supports (`cursor/`, `opencode/`, `forgecode/`) are picked up the same way if their directory is created.
+Other platforms ULIS supports (`cursor/`, `forgecode/`) are picked up the same way if their directory is created.
 
 ## How It's Used
 
