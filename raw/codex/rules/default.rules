@@ -36,3 +36,8 @@ prefix_rule(
     decision="prompt",
     justification = "Removing dependencies is allowed with approval",
 )
+prefix_rule(
+    pattern=["ulis", "install"],
+    decision="prompt",
+    justification = "Installing overwrites live tool config; ask first",
+)

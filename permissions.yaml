@@ -45,7 +45,9 @@ claude:
     - Bash(gh workflow *)
     - Bash(gh search *)
   deny: []
-  ask: []
+  ask:
+    - Bash(ulis install*)
+    - Bash(ulis-sync*)
 opencode:
   permission:
     read: allow

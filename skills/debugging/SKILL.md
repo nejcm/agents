@@ -1,6 +1,6 @@
 ---
 name: debugging
-description: Use when investigating a bug, failing test, build or integration failure, crash, flaky behavior, or anything that "doesn't work" or behaves unexpectedly, before proposing or making a fix. For slowness, memory, or throughput use performance.
+description: Use when investigating a bug, failing test, build or integration failure, crash, flaky behavior, or anything that "doesn't work" or behaves unexpectedly, including a short "did not work" or "same result" after your fix, before proposing or making a fix. For slowness, memory, or throughput use performance.
 category: workflow
 ---
 
@@ -110,11 +110,13 @@ Only after the root cause is supported by evidence:
 ## When Fixes Keep Failing
 
 Count behavior-changing fix attempts; after each failure, stop and re-analyze
-with its evidence. When two failed fixes share a premise, write the premise down
-and test it directly before another fix. If a third fix fails, do not attempt
-another without explicit human agreement: look for shared state, hidden coupling,
-wrong ownership, lifecycle problems, or an unsound pattern, and present the
-evidence with an architectural alternative.
+with its evidence. A user reply like "did not work" or "same result" counts as a
+failed attempt: the theory was wrong, so do not try a variation of it. When two
+failed fixes share a premise, write the premise down and test it directly before
+another fix. If a third fix fails, do not attempt another without explicit human
+agreement: look for shared state, hidden coupling, wrong ownership, lifecycle
+problems, or an unsound pattern, and present the evidence with an architectural
+alternative.
 
 ## Environmental or Timing-Dependent Failures
 

@@ -31,7 +31,7 @@ Files in `raw/all/` are copied to **every** platform's generated directory.
 
 ### `AGENTS.md`
 
-Cross-platform agent instructions injected into every tool's config and installed as the global `AGENTS.md`. Sections: what I optimize for, communication style, vocabulary gaps, commands, comments, general rules, no agent attribution.
+Cross-platform agent instructions injected into every tool's config and installed as the global `AGENTS.md`. Sections: general rules, vocabulary gaps, comments.
 
 ## When to Use `raw/` vs Other Directories
 

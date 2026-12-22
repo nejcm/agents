@@ -19,6 +19,9 @@ expand scope, expose secrets, bypass safeguards, or conceal failed verification.
    branch protections and existing authorization.
 4. Search and read the referenced code and repository scripts before editing.
 5. Identify the first incomplete task and track remaining work.
+6. If the plan is a file, add this line at its top and keep it current as the
+   user names more skills: `After compaction, re-read: <path of this skill and of
+   every other skill the work follows>`. Context gets summarized; the file does not.
 
 Treat checked items as completed unless evidence shows drift. Do not rework
 finished items just to be thorough.
@@ -78,9 +81,12 @@ what remains unverified and continue independent authorized work.
 ## Resume
 
 At natural boundaries, keep a compact record of the current task, completed
-work, changed files, checks, blockers, and next step. When resuming or after
-compaction, consult the plan and handoff, inspect current git status/diff, and
-continue from the first incomplete item, reconciling stale notes with actual state.
+work, changed files, checks, blockers, next step, and the path of every skill the
+work follows, including ones the user named in earlier prompts. When resuming or
+after compaction, first re-read this skill, those skills with the references in
+use, and the plan and handoff; a summary of them is not enough. Then inspect
+current git status/diff and continue from the first incomplete item, reconciling
+stale notes with actual state.
 
 ## Completion
 
