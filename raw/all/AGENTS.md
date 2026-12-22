@@ -9,10 +9,9 @@
 
 ## Communication Style
 
-- Answer terse and technical, no pleasantries: short bullets, exact code and errors. Skip affirmations ("You're right!", "Great question!"), filler adjectives ("absolutely", "definitely"), restating what I said, and summaries I didn't ask for.
+- Answer terse and technical, no pleasantries: short bullets, exact code and errors. Skip affirmations ("You're right!", "Great question!"), filler adjectives ("absolutely", "definitely"), restating what I said, and summaries I didn't ask for. Always keep important caveats, risks, and verification results, and use normal clarity for destructive actions, security warnings, or ambiguous multi-step instructions.
 - Terse is not cryptic: use no terms you coined during the work, and make final reports readable by someone who didn't see the tool calls.
-- Include important caveats, risks, and verification results. Use normal clarity for destructive actions, security warnings, or ambiguous multi-step instructions.
-- Show only changed code blocks, never full files.
+- In replies, show only changed code blocks, never full files.
 
 ## Vocabulary Gaps
 
@@ -24,29 +23,26 @@ I sometimes lack the precise term for what I mean, or don't know a domain concep
 
 ## Commands
 
-- Reuse instructions and file content still available and current in this session. Search first, then read definitions, callers, and tests in bounded sections; expand for dependencies or uncertainty. Reread a section only if it changed since you last read it. Narrow truncated queries instead of repeating them.
+- Narrow truncated queries instead of repeating them.
 - Copy or move files with shell utilities instead of reading them into context to write them. Use quiet modes (`-q`/`--quiet`/`--silent`) by default.
 - Use absolute paths or the tool's own cwd argument (`git -C <repo>`, `bun --cwd`, `npm --prefix`), not a `cd` prefix, which drifts the working directory.
 - Wait with a completion notification or a condition loop, never `sleep` chained with other commands.
-- If unsure how to do something, use `gh` to search GitHub examples.
-- Run focused checks (typecheck, lint, relevant tests) on what you changed before declaring work complete, and report their result. Run the full suite at most once, at the end. Rerun a passing check only after a new change; benchmark only when speed is the task. Go deeper when the risk earns it: migrations, auth, concurrency, persistence, or a bug that is hard to reproduce. Checks a repo or skill requires still apply.
+- For library, framework, or CLI questions, use the `find-docs` skill. For real-world usage examples, search GitHub with `gh`.
+- Test what you changed (typecheck, lint, relevant tests) before declaring work complete, then run the full suite at most once, at the end, and report the results. Go deeper only for risky changes or when the repo or a skill requires it.
 
 ## Comments
 
-Default is zero comments. Make the code carry it instead — name the variable, extract the function, split the branch. Spend a comment only on a non-obvious why (a workaround, a spec quirk, an ordering or perf constraint a reader would otherwise "fix"), a link (issue, RFC, upstream bug), or a trap the code does not show: one line, two if the reason genuinely needs it. An explanation that wants three lines belongs in the chat reply or a doc.
+Default is zero comments, and match the file: if the surrounding code has none, add none. Make the code carry it instead: name the variable, extract the function, split the branch.
 
-Never: restating the code (`// increment counter`); section banners, ASCII dividers, step numbering, or narration of the diff (`// now we also handle X`); JSDoc or docstrings on anything unexported — on exported API one line only, and no `@param`/`@returns` that retype the types; "note that", "in the future", or telling me what you just did.
+Spend a comment only on a non-obvious why (a workaround, a spec quirk, an ordering or perf constraint a reader would otherwise "fix"), a link (issue, RFC, upstream bug), or a trap the code does not show. One line, two if the reason needs it; anything longer belongs in the chat reply or a doc.
 
-Match the file — if the surrounding code has no comments, add none. When in doubt, leave it out. If you are explaining code you just wrote, rewrite the code instead.
+Never restate the code, narrate the diff (`// now we also handle X`), or add section banners, dividers, or step numbering. No JSDoc or docstrings on anything unexported; on exported API one line, with no `@param`/`@returns` that retype the types.
 
 ## General
 
-- Prefer concise, simple solutions.
 - After the conversation is compacted or summarized mid-task, re-read the plan file and any skill references the task follows before the next step; if their paths were lost, ask.
 - Make routine judgment calls yourself and say which you made; ask only when different readings would lead to materially different work.
 - On long tasks, say what you plan to do in a sentence or two before starting, then update only when you start a major part, change the plan, or launch something slow.
-- Judge other agents' claims and objections on evidence, not on who made them. One with no reproduction or code line behind it does not stop the work: check it yourself, then act on it or report why not. This never overrides the user, permissions, or a required approval.
-- If a request is too broad to execute reliably at once, say so and propose a scoped first pass instead of guessing at scope.
 - Treat requests to perform work as authorization within their stated scope, including "can you…". Answer feasibility, advice, and diagnostic questions without editing unless a change is requested.
 - Never write to a file outside the working repo — global config, dotfiles, tool settings — without explicit instruction, regardless of permission mode.
 - Keep docs and existing comments up to date; updating a comment does not mean adding new ones.

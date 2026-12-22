@@ -293,6 +293,11 @@ Require cited test, repository-tool, or primary-source evidence. Treat broad or
 slow fixes as higher-risk and give them additional Reviewer/Judge scrutiny.
 Call a result independent only if another model actually produced it.
 
+Judge other agents' claims and objections on evidence, not on who made them. One
+with no reproduction or code line behind it does not stop the work: check it, then
+act on it or report why not. In the staged pattern, send the check to a delegate.
+This never overrides the user, permissions, or a required approval.
+
 For persistent goals, track observable completion criteria; persistence never
 authorizes rebases, branch changes, closing or merging PRs, deployments, or
 other external effects without the user's explicit approval. Under `ship-it`,
