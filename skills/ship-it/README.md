@@ -36,6 +36,7 @@ After plan approval the loop runs to completion. It stops only for a human revie
 bound. With `/ship-it --auto`, plan questions, the plan approval and product choices are researched
 and decided by delegates and recorded under `Auto decisions` (PR body and a local, uncommitted `auto-decisions.md` under `$(git rev-parse --git-common-dir)/ship-it/<branch>/`);
 only irreversible actions still stop, and a run with any auto decision ends unmerged for review.
+Progress and the skill paths to re-read after compaction live in `run.md` in that same directory.
 Conflicts, a branch behind its base, a missing bot review and pre-existing or flaky CI are
 handled or reported, not stops.
 

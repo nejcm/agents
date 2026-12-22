@@ -9,8 +9,8 @@ perform all repository inspection, planning, edits, review, and checks. The one
 exception: the orchestrator may fix a docs- or comment-only review nit itself,
 but that commit goes back to the Reviewer/Judge before it is pushed or attested.
 
-Before every dispatch and every commit, re-read the plan file (its path is
-the one fact to carry through compaction) and this file. The plan file's
+Before every dispatch and every commit, re-read the plan file and this file.
+Carry both paths through compaction. The plan file's
 phase table is the phase state, not your memory or a summary.
 
 1. **Plan:** assign a Planner. Without a plan, it produces scope, success
@@ -36,8 +36,10 @@ phase table is the phase state, not your memory or a summary.
 
    ```markdown
    ## Run state
-   Before every dispatch and commit, re-read this file and <absolute path of
-   this staged.md>. Per phase: build → review loop until Clean → Verifier runs `Live:` (or
+   After compaction, first re-read this file, <absolute path of this staged.md>,
+   and <absolute path of every other skill this run follows, e.g. ship-it>; a
+   summary is not a substitute. Before every dispatch and commit, re-read this
+   file and staged.md. Per phase: build → review loop until Clean → Verifier runs `Live:` (or
    record skip reason) → commit. No cell may be filled from memory. Every
    dispatch passes the model and effort for the phase's tier from the
    roles-and-caps block. A tier only rises; record the reason when it does.

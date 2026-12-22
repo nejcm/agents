@@ -15,6 +15,15 @@ providers, models, and effort levels before dispatching; if a selected model,
 variant, or effort is unavailable, use the next capable fallback and disclose
 it.
 
+## After compaction
+
+If you see a summary of earlier work instead of this skill's full text, your
+first action is to re-read this file, then, in a staged run, the plan file and
+[`references/staged.md`](references/staged.md). Do it before any dispatch, fix,
+commit or push, even when the summary says exactly what comes next: agents that
+trusted the summary skipped required steps. Name these paths in any
+summary or handoff you write.
+
 ## Local or Delegated
 
 Work locally when the current agent can complete the task reliably without
