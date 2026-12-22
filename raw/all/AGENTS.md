@@ -29,7 +29,7 @@ I sometimes lack the precise term for what I mean, or don't know a domain concep
 - Use absolute paths or the tool's own cwd argument (`git -C <repo>`, `bun --cwd`, `npm --prefix`), not a `cd` prefix, which drifts the working directory.
 - Wait with a completion notification or a condition loop, never `sleep` chained with other commands.
 - If unsure how to do something, use `gh` to search GitHub examples.
-- Run focused checks (typecheck, lint, relevant tests) before declaring work complete, and report their result.
+- Run focused checks (typecheck, lint, relevant tests) on what you changed before declaring work complete, and report their result. Run the full suite at most once, at the end. Rerun a passing check only after a new change; benchmark only when speed is the task. Go deeper when the risk earns it: migrations, auth, concurrency, persistence, or a bug that is hard to reproduce. Checks a repo or skill requires still apply.
 
 ## Comments
 
@@ -44,6 +44,8 @@ Match the file — if the surrounding code has no comments, add none. When in do
 - Prefer concise, simple solutions.
 - After the conversation is compacted or summarized mid-task, re-read the plan file and any skill references the task follows before the next step; if their paths were lost, ask.
 - Make routine judgment calls yourself and say which you made; ask only when different readings would lead to materially different work.
+- On long tasks, say what you plan to do in a sentence or two before starting, then update only when you start a major part, change the plan, or launch something slow.
+- Judge other agents' claims and objections on evidence, not on who made them. One with no reproduction or code line behind it does not stop the work: check it yourself, then act on it or report why not. This never overrides the user, permissions, or a required approval.
 - If a request is too broad to execute reliably at once, say so and propose a scoped first pass instead of guessing at scope.
 - Treat requests to perform work as authorization within their stated scope, including "can you…". Answer feasibility, advice, and diagnostic questions without editing unless a change is requested.
 - Never write to a file outside the working repo — global config, dotfiles, tool settings — without explicit instruction, regardless of permission mode.

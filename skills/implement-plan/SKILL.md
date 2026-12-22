@@ -65,7 +65,8 @@ smoke check. Do not build or start a dev server unless authorized. Each phase
 also needs at least one live check the test suite does not already cover (run
 the CLI, a script or the sandbox against scratch config or data, following
 the repo's `verify-*` skill if it has one), or a recorded skip reason;
-"nothing beyond tests" or restating a test command is not a live check. Once checks
+"nothing beyond tests" or restating a test command is not a live check. Low-risk
+phases may share one live check, run before completion. Once checks
 pass, repeat or broaden them only for new changes, failures, or unresolved risk.
 
 When verification fails, inspect the output and actual code path before making

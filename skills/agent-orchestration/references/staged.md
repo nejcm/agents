@@ -112,7 +112,8 @@ phase table is the phase state, not your memory or a summary.
      failures, and what it could not run and why.
    - Skip only when the diff changes nothing runnable (docs, comments, pure
      types, formatting) or the Verifier cannot run it (missing credentials,
-     service or hardware). "Tests pass" is not a reason to skip. Record the
+     service or hardware), or when a `low`-tier phase of a multi-phase plan
+     defers its `Live:` checks to step 6 (record "deferred to final verify"). "Tests pass" is not a reason to skip. Record the
      reason in the phase table and the report to the user; never skip silently.
 5. **Live-verification fix:** skipped when step 4 passes or is skipped.
    Otherwise resume the Builder with the failures, validated as in step 3. The
@@ -130,8 +131,8 @@ phase table is the phase state, not your memory or a summary.
    way the reviewer returns the SHA it approved.
 
    With more than one phase, once the review is Clean, dispatch a Verifier on
-   that head to run every runnable plan success criterion, including flows that
-   cross phases, under step 4's evidence, authorization and skip rules. Record
+   that head to run every runnable plan success criterion, including deferred
+   `Live:` checks and flows that cross phases, under step 4's evidence, authorization and skip rules. Record
    the SHA, report path and any uncovered criteria in the run state. Failures
    go through step 5 at the highest phase tier, with their own cap. After any
    fix, repeat the whole-branch review and the full final verification on the
