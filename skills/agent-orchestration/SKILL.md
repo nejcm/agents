@@ -204,6 +204,7 @@ Before the first push, run the repo's prescribed pre-push checks; with none,
 read the CI workflows and run their commands, grouped as CI groups them. A red
 check or a missing install blocks. Once a
 PR exists, watch its checks after every push; classify and handle failures per
+the failed-checks rules in step 2 of
 [`../babysit-pr/SKILL.md`](../babysit-pr/SKILL.md) (manual-only, so read the
 file). A failure this branch causes, or a CI job wired to the wrong base or
 dependency ref, is a review finding (step 3 of [`references/staged.md`](references/staged.md)); a red check outside the task is reported,
