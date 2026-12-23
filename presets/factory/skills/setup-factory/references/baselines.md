@@ -66,8 +66,8 @@ every number.
 - Read only run metadata and named artifacts. Do not download logs, and do not trigger or re-run
   workflows.
 - When a number looks bad (CI over 10 minutes, one step dominating, a large bundle), say so in
-  your reply and point to the `ci-speed` skill for CI or `performance` for bundle and local
-  timings. Do not start that work here.
+  your reply. CI speed is separate work (the user's `ci-speed` prompt); bundle and local timings
+  go to the `performance` skill. Do not start that work here.
 
 ## Output
 
