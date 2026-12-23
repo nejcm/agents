@@ -33,7 +33,7 @@ describe("collect", () => {
   test("files a code at the threshold, not below", () => {
     expect(collect(snap([occ(hoursAgo(1), 1), occ(hoursAgo(2), 2)]), NOW, 7, 3, false)).toEqual([]);
     const [f] = collect(snap([occ(hoursAgo(1), 1), occ(hoursAgo(2), 2), occ(hoursAgo(3), 3)]), NOW, 7, 3, false);
-    expect(f).toEqual({ key: "run-file.invalid", title: "tender: A run file tender wrote did not read back", body: "Hint A.\n\nSeen in 3 runs between 2026-12-19 and 2026-12-19.", facts: { code: "run_file.invalid", runs: 3 } });
+    expect(f).toEqual({ key: "run-file.invalid/file:parked", title: "tender: A run file tender wrote did not read back (file:parked)", body: "Hint A.\n\nSeen in 3 runs between 2026-12-19 and 2026-12-19.", facts: { code: "run_file.invalid", runs: 3 } });
   });
 
   test("counts distinct attempts, and unbound rows by host and UTC hour", () => {
@@ -51,10 +51,20 @@ describe("collect", () => {
     expect(collect(snap([...two, occ(hoursAgo(24 * 10), 3)]), NOW, 14, 3, false)).toHaveLength(1);
   });
 
+  test("files each cause of one code apart, and a code without data under the code", () => {
+    const s = snap([occ(hoursAgo(1), 1), { ...occ(hoursAgo(2), 2), data: { file: "type" } }, { ...occ(hoursAgo(3), 3), code: "other_code.x", data: {} as { file: string } }]);
+    expect(collect(s, NOW, 7, 1, false).map((f) => [f.key, f.title])).toEqual([
+      ["other-code.x", "tender: Other"],
+      ["run-file.invalid/file:parked", "tender: A run file tender wrote did not read back (file:parked)"],
+      ["run-file.invalid/file:type", "tender: A run file tender wrote did not read back (file:type)"],
+    ]);
+    expect(collect(s, NOW, 7, 2, false)).toEqual([]);
+  });
+
   test("orders by score, highest first", () => {
     const other = (at: string, id: number) => ({ ...occ(at, id), code: "other_code.x" });
     const s = snap([occ(hoursAgo(1), 1), occ(hoursAgo(2), 2), occ(hoursAgo(3), 3), other(hoursAgo(1), 4), other(hoursAgo(2), 5), other(hoursAgo(3), 6), other(hoursAgo(4), 8)]);
-    expect(collect(s, NOW, 7, 3, false).map((f) => f.key)).toEqual(["other-code.x", "run-file.invalid"]);
+    expect(collect(s, NOW, 7, 3, false).map((f) => f.key)).toEqual(["other-code.x/file:parked", "run-file.invalid/file:parked"]);
   });
 
   test("leaves repos and tickets out unless --detail", () => {
@@ -104,6 +114,8 @@ describe("snapshot", () => {
     ["occurrences[0].attempt_id", (s) => (s.occurrences[0].attempt_id = "secret/abc")],
     ["occurrences[1].host", (s) => (s.occurrences[1].host = "")],
     ["occurrences[0].code", (s) => (s.occurrences[0].code = "secret/abc")],
+    ["occurrences[0].data", (s) => delete s.occurrences[0].data],
+    ["occurrences[0].data", (s) => (s.occurrences[0].data = { file: { x: "secret/abc" } })],
     ["codes entry 0", (s) => (s.codes["run_file.invalid"] = {})],
     ["since", (s) => (s.since = "secret/abc")],
   ];
@@ -112,7 +124,7 @@ describe("snapshot", () => {
     const s = good();
     breakIt(s);
     expect(() => checkSnapshot(s)).toThrow(`TENDER_WARNINGS ${field}:`);
-    for (const r of [run([], s), run(["--recheck", "run-file.invalid"], s, { TENDER_DONE_AT: hoursAgo(48, Date.now()) })]) {
+    for (const r of [run([], s), run(["--recheck", "run-file.invalid/file:parked"], s, { TENDER_DONE_AT: hoursAgo(48, Date.now()) })]) {
       expect(r.code).toBe(1);
       expect(r.out).toBe("");
       expect(r.err).toContain(field);
@@ -130,20 +142,26 @@ describe("recheck", () => {
   const before = [occ("2026-12-17T20:00:00.000Z", 1), occ("2026-12-17T21:00:00.000Z", 2), occ("2026-12-17T22:00:00.000Z", 3)];
 
   test("is gone when the occurrences after Done stay under the threshold", () => {
-    expect(recheck(snap([...before, occ("2026-12-18T05:00:00.000Z", 4), occ("2026-12-18T06:00:00.000Z", 5), occ(done, 6)]), "run-file.invalid", done, 3)).toEqual({ state: "gone" });
+    expect(recheck(snap([...before, occ("2026-12-18T05:00:00.000Z", 4), occ("2026-12-18T06:00:00.000Z", 5), occ(done, 6)]), "run-file.invalid/file:parked", done, 3)).toEqual({ state: "gone" });
   });
 
   test("is still when the occurrences after Done reach the threshold", () => {
     const after = [4, 5, 6].map((id) => occ(`2026-12-18T0${id}:00:00.000Z`, id));
-    expect(recheck(snap([...before, ...after]), "run-file.invalid", done, 3)).toEqual({ state: "still", detail: `Seen in 3 runs since ${done}.` });
+    expect(recheck(snap([...before, ...after]), "run-file.invalid/file:parked", done, 3)).toEqual({ state: "still", detail: `Seen in 3 runs since ${done}.` });
   });
 
   test("refuses gone on a snapshot that may miss rows after Done, answers still at the threshold", () => {
     const after = [4, 5].map((id) => occ(`2026-12-18T0${id}:00:00.000Z`, id));
-    expect(() => recheck({ ...snap(after), truncated: true }, "run-file.invalid", done, 3)).toThrow("cannot tell gone");
-    expect(() => recheck({ ...snap(after), since: "2026-12-18T01:00:00.000Z" }, "run-file.invalid", done, 3)).toThrow("cannot tell gone");
-    expect(recheck({ ...snap(after), truncated: true }, "run-file.invalid", done, 2)).toEqual({ state: "still", detail: `Seen in at least 2 runs since ${done}.` });
-    expect(recheck({ ...snap([occ(done, 1), ...after]), truncated: true }, "run-file.invalid", done, 3)).toEqual({ state: "gone" });
+    expect(() => recheck({ ...snap(after), truncated: true }, "run-file.invalid/file:parked", done, 3)).toThrow("cannot tell gone");
+    expect(() => recheck({ ...snap(after), since: "2026-12-18T01:00:00.000Z" }, "run-file.invalid/file:parked", done, 3)).toThrow("cannot tell gone");
+    expect(recheck({ ...snap(after), truncated: true }, "run-file.invalid/file:parked", done, 2)).toEqual({ state: "still", detail: `Seen in at least 2 runs since ${done}.` });
+    expect(recheck({ ...snap([occ(done, 1), ...after]), truncated: true }, "run-file.invalid/file:parked", done, 3)).toEqual({ state: "gone" });
+  });
+
+  test("is gone when only another cause of the same code recurs", () => {
+    const other = [4, 5, 6].map((id) => ({ ...occ(`2026-12-18T0${id}:00:00.000Z`, id), data: { file: "type" } }));
+    expect(recheck(snap([...before, ...other]), "run-file.invalid/file:parked", done, 3)).toEqual({ state: "gone" });
+    expect(recheck(snap(other), "run-file.invalid/file:type", done, 3).state).toBe("still");
   });
 
   test("is gone for a key whose code left the registry", () => {
@@ -160,10 +178,10 @@ describe("script", () => {
     const c = run([], three);
     expect(c.code).toBe(0);
     const day = (h: number) => three.occurrences[h - 1]!.at.slice(0, 10);
-    expect(c.out).toBe(`${JSON.stringify({ key: "run-file.invalid", title: "tender: A run file tender wrote did not read back", body: `Hint A.\n\nSeen in 3 runs between ${day(3)} and ${day(1)}.`, facts: { code: "run_file.invalid", runs: 3 } })}\n`);
+    expect(c.out).toBe(`${JSON.stringify({ key: "run-file.invalid/file:parked", title: "tender: A run file tender wrote did not read back (file:parked)", body: `Hint A.\n\nSeen in 3 runs between ${day(3)} and ${day(1)}.`, facts: { code: "run_file.invalid", runs: 3 } })}\n`);
     expect(c.out).not.toContain("acme-private");
     expect(c.out).not.toContain("T-424");
-    const r = run(["--threshold", "2", "--recheck", "run-file.invalid"], three, { TENDER_DONE_AT: ago(48) });
+    const r = run(["--threshold", "2", "--recheck", "run-file.invalid/file:parked"], three, { TENDER_DONE_AT: ago(48) });
     expect(JSON.parse(r.out).state).toBe("still");
   });
 
@@ -172,7 +190,7 @@ describe("script", () => {
     expect(run(["--days", "0x10"], three).code).toBe(1);
     expect(run(["--days", "91"], three).code).toBe(1);
     expect(run(["--bogus"], three).code).toBe(1);
-    expect(run(["--recheck", "run-file.invalid"], three).code).toBe(1);
+    expect(run(["--recheck", "run-file.invalid/file:parked"], three).code).toBe(1);
     expect(Bun.spawnSync([SCRIPT], { env: { PATH: process.env.PATH! } }).exitCode).toBe(1);
   });
 
@@ -180,6 +198,6 @@ describe("script", () => {
     const { parseCollect, parseRecheck } = await import(PROTOCOL);
     const s = { ...three, codes: { ...three.codes, "a_b c": { title: "T", hint: "H" } }, occurrences: [...three.occurrences, ...three.occurrences.map((o) => ({ ...o, code: "a_b c" }))] };
     expect(parseCollect(run(["--detail"], s).out)).toHaveLength(2);
-    expect(parseRecheck(run(["--recheck", "a-b-c"], s, { TENDER_DONE_AT: ago(48) }).out).state).toBe("still");
+    expect(parseRecheck(run(["--recheck", "a-b-c/file:parked"], s, { TENDER_DONE_AT: ago(48) }).out).state).toBe("still");
   });
 });
