@@ -9,7 +9,7 @@ Audit all unstructured agent-facing text in this repo (AGENTS.md, skills, cursor
    - Restates code or types (delete)
    - Mechanically enforceable (convert into a linter, compiler check, typed API, or test, then delete the prose)
    - Irreducible judgment call (candidate to keep, only if concise)
-2. Prune and enforce: move enforceable rules into CI/lints/tests first, delete the dead prose, and shrink root instructions to only what automated checks cannot catch.
+2. Prune and enforce: move enforceable rules into CI/lints/tests first, delete the dead prose, and shrink root instructions to only what automated checks cannot catch. A new check's error message names what to use instead. Before deleting the prose it replaces, show in temporary files that the banned case fails, the recommended one passes and a legitimate use outside its scope still passes, then remove those files. If existing code breaks the new check widely, stop on that rule and give me a rollout plan; do not add suppressions or leave CI red.
 3. Run a blinded ablation eval before keeping any remaining instructions/skills:
 
    - Pick 1 to 2 representative real tasks from this repo with an objective rubric and stress tests.
