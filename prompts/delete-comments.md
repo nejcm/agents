@@ -1,5 +1,5 @@
 ---
-description: Audit and delete code comments by category, move decisions to ADRs, ban comments with a ratcheting lint rule
+description: Audit and delete code comments by category, move decisions to ADRs
 ---
 
 Take a look at every code comment in the codebase.
@@ -19,6 +19,5 @@ For each comment, take this action:
 
 Once this is done:
 
-- Add a lint rule that bans new comments, to the repo's existing linter or, with none, in whatever way suits the repo best, and name which comments it still allows and why
-- Take a ratchet approach, assuming not all comments will be deleted this PR
+- Do not add a lint rule, test or script that bans or counts comments: new comments stay allowed when the code needs one
 - Estimate for me how many lines of code we'll shed by deleting all comments
