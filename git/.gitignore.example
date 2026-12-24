@@ -58,5 +58,15 @@
 !/.config/opencode/agents/
 !/.config/opencode/commands/
 
-#Cross-platform agents/skills folder (ulis-managed)
+# Codex
+!/.gemini/
+/.gemini/*
+!/.gemini/config/
+!/.gemini/config/*
+!/.gemini/config/config.json
+!/.gemini/config/AGENTS.md
+!/.gemini/config/skills/
+!/.gemini/config/agents/
+
+# Cross-platform agents/skills folder (ulis-managed)
 !/.agents/
