@@ -12,6 +12,10 @@ Make this repo's CI as fast as possible without letting it lie. Target: a PR get
 - Never hide failures. No retries, wider timeouts or skipped tests. A check that needs a retry has a bug; find it.
 - Never check less. Lint rules and required checks only stay or grow.
 
+## Only chase meaningful gains
+
+This outranks the budgets and tool defaults below. Before building or benchmarking a change, estimate from the audit what it can cut from the time someone waits for: the PR result on its critical path, or the whole local check. Judge whether that is meaningful against how long it takes now and what the change costs to test and maintain: a few seconds matter on a 30-second run, not on a 5-minute one. Not meaningful: list it in one line as minor and move on, with no benchmark runs. Drop a change whose measured gain is not meaningful. Say in the report what bar you used. Fixes for CI that lies are not speed work and still apply.
+
 ## Audit first
 
 Pull the last 150 runs and split every job into waiting, setup and running, at p50 and p95. Fix the biggest bucket first.
@@ -23,7 +27,7 @@ Pull the last 150 runs and split every job into waiting, setup and running, at p
 - A missing test file, skipped suite or collection error is a failure even when the command exits 0.
 - After any cache, selection, sharding or isolation change, seed a failure in a case that should now run and confirm CI turns red and names it, then remove the probe.
 - Do not mix a tool switch or major upgrade with tuning. Make it its own change (ask first for a major upgrade), then re-baseline.
-- Revert a tuning change that shows no measurable benefit, and any change that regresses results or coverage. Report work moved elsewhere and when the tuning needs revisiting.
+- Revert a tuning change that shows no meaningful gain, and any change that regresses results or coverage. Report work moved elsewhere and when the tuning needs revisiting.
 
 ## Budgets
 
@@ -45,9 +49,9 @@ Pull the last 150 runs and split every job into waiting, setup and running, at p
 - **Selection:** on PRs, run only the tests the diff can reach (without a merge queue, as a fast job beside the full suite): `bun test --changed=<merge base>`, with enough history fetched and the verified merge base, not a hard-coded branch. Keep the full suite on main and on a schedule, and keep any full-coverage job; changed-file coverage is not a substitute.
 - **Selection fallback:** `--changed` follows imports, so a change to a fixture, snapshot, `package.json` or another file read at runtime can select zero tests and still exit 0. List those inputs. Run the full suite when one changes, when the base is missing, and when zero tests are selected, unless the diff cannot affect tests (docs only). Then hide a real change from it on purpose and confirm CI goes red.
 - **Local, under 9 seconds:** hk hooks. Pre-commit formats and lints staged files; pre-push runs the same check as CI. A hook, not a line in AGENTS.md, because agents skip steps.
-- **Keep it fast:** fail any job that exceeds its budget.
+- **Keep it fast:** fail any job that runs well over the time it achieved, with headroom for noise.
 
-The tools above are the defaults. Before each switch, run old and new side by side and list anything the new one misses. Switch unless that run shows a measured reason not to: the new tool is slower, or misses something that matters.
+The tools above are the defaults. Before each switch, run old and new side by side and list anything the new one misses. Switch only when the gain is meaningful and the new tool misses nothing that matters.
 
 ## If the repo stays on Vitest
 
@@ -63,4 +67,4 @@ Use these in place of the `bun test` flags above.
 
 ## Delivery
 
-One small PR per change, with before and after numbers from real runs. Do everything you can without the user first; bring anything that needs an account, a secret or a bigger bill as one list with expected monthly cost. End with total CI time and cost, before and after.
+One small PR per change, with before and after numbers from real runs. Do everything you can without the user first; bring anything that needs an account, a secret or a bigger bill as one list with expected monthly cost. End with total CI time and cost, before and after, and the minor gains you did not pursue.
