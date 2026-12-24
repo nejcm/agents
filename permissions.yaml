@@ -62,12 +62,30 @@ opencode:
       bun run lint:file:*: allow
       bun run test:*: allow
       bun run test:file:*: allow
-      bun test:*: allow
+      bun test*: allow
+      bun run test: allow
+      bun run typecheck*: allow
+      git status*: allow
+      git diff*: allow
+      git log*: allow
+      git show*: allow
+      ls*: allow
+      pwd: allow
+      wc *: allow
+      cat *: allow
+      head *: allow
+      tail *: allow
+      grep *: allow
       cc:*: allow
       comm:*: allow
       find*: allow
+      # The last match wins: these stop the read-only rules above from writing files.
+      "*>*": ask
+      "git *--output*": ask
+      "bun test*2>&1": allow
     skill:
       "*": ask
+      code-review: allow
       read-*: allow
       search-*: allow
       internal-*: deny
