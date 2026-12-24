@@ -13,6 +13,8 @@ Make this app load faster for its users. Measure the production build first, cha
 - Prefer removing code and imports to adding config or dependencies. Free, open-source tools only.
 - Preserve behavior, custom scripts and config unless I agree otherwise.
 - Ask before turning on an experimental option, or upgrading to get one. Remove it if there is no measured gain. A temporary local report that you remove afterwards needs no approval.
+- Alternate original and changed runs (A, B, A, B) so machine drift hits both sides.
+- When something waits for my approval, continue with the rest and list it in the report.
 - Never commit, push, publish or deploy unless I ask.
 
 ## Measure
@@ -33,8 +35,8 @@ Typical causes, shown for Vite and Rolldown; use the equivalent in other stacks.
 
 - **Code loaded before it is needed:** trace large modules back to the import that pulls them in, and lazy-load heavy routes and features. Look for code downloaded before first paint but barely used. Do not improve a paint number by changing what the largest visible element is, and time the first interaction that now needs the deferred code.
 - **The same dependency shipped twice:** confirm both copies reach the same browser session (two lockfile entries are not evidence). Skip incompatible versions or peer ranges, and packages that keep separate state on purpose. First fix a wrong dependency declaration in a package we own; otherwise add just that package to `resolve.dedupe`, without forcing a version override. Check component state, tests, hot reload, and server rendering and hydration if used.
-- **Unchanged libraries downloaded again after a deploy:** build, change one visible string, build again. From the same origin, load the first build cold, then revisit the second with the cache intact. If a large, rarely changing dependency downloads again because it shares a chunk with app code, give it one narrow group in `output.codeSplitting.groups` (under `build.rolldownOptions` in Vite). Check for new circular imports, extra code in the initial load, initialization order and styles. Confirm with a second edit, remove the test edits, and do not maintain lists of individual modules. If importers get new hashes only because a chunk they import changed, try `build.chunkImportMap` separately (Vite 8.1+, experimental): check the browser targets support `import.meta.resolve` without changing them, skip it with `experimental.renderBuiltUrl`, count the HTML and import map in transferred bytes, and load every route.
-- **Too many tiny chunks:** with Rolldown 1.5+, try `output.codeSplitting.inlineChunks` with several `maxSize` values, for the browser build only (under `environments.client` when the same config also builds the server; not for libraries), against a baseline with inlining off. Count generated runtime chunks too. It can add bytes, so keep it only if a route becomes usable sooner with no material regression elsewhere. Do not write a disabled default.
+- **Unchanged libraries downloaded again after a deploy:** build, change one visible string, build again. From the same origin, load the first build cold, then revisit the second with the cache intact. If a large, rarely changing dependency downloads again because it shares a chunk with app code, give it one narrow group in `output.codeSplitting.groups` (under `build.rolldownOptions` in Vite). Check for new circular imports, extra code in the initial load, initialization order and styles. Confirm with a second edit, remove the test edits, and do not maintain lists of individual modules. If importers get new hashes only because a chunk they import changed, try `build.chunkImportMap` separately (latest Vite, experimental): check the browser targets support `import.meta.resolve` without changing them, skip it with `experimental.renderBuiltUrl`, count the HTML and import map in transferred bytes, and load every route.
+- **Too many tiny chunks:** with the latest Rolldown, try `output.codeSplitting.inlineChunks` with several `maxSize` values, for the browser build only (under `environments.client` when the same config also builds the server; not for libraries), against a baseline with inlining off. Count generated runtime chunks too. It can add bytes, so keep it only if a route becomes usable sooner with no material regression elsewhere. Do not write a disabled default.
 
 Anything else that ranks high (oversized images, late fonts, blocking third-party scripts) gets the same treatment: find the cause, make one change, prove it.
 
@@ -58,4 +60,4 @@ For a Node, Bun, Deno or Worker server whose cold start people notice. Use local
 
 ## Report
 
-Before and after for each route, cold and repeat: bytes, requests, FCP, LCP, time to first interaction. Keep bytes removed separate from bytes only deferred to a later route. List what you tried and reverted.
+Before and after for each route, cold and repeat: bytes, requests, FCP, LCP, time to first interaction. Keep bytes removed separate from bytes only deferred to a later route. List what you tried and reverted, any cost moved elsewhere, and when the tuning should be revisited.

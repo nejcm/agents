@@ -29,6 +29,7 @@ The idea behind the checklist: push agent judgment into determinism. Each layer 
 2. Static analysis (catches problems before anything runs)
 
 - Type checking, custom lint rules, formatters
+- Type-aware lint for unhandled and misused promises; `@ts-ignore` banned, `@ts-expect-error` only with a reason
 - Architecture and import-boundary checks, dependency rules
 - Dead code and unused-export detection
 

@@ -4,20 +4,20 @@ description: Audit the repo's tools and dependencies for better-maintained, more
 
 Audit this repository's toolchain and dependencies for better alternatives. Show me a shortlist, then migrate the ones I pick.
 
-Examples of the kind of swap I mean (not a checklist):
+Check every swap below that matches a tool in this repo, then look beyond the list. The exact commands and breaking changes for the common ones are under "Known swaps".
 
 - ESLint → Oxlint, Prettier → Oxfmt
-- Vite → the current Vite (for example 7 → 8 with Rolldown), Vitest 4 → 5, Jest → Vitest
+- older Vite → latest Vite (with Rolldown), older Vitest → latest Vitest, Jest → Vitest
 - tsup or Rollup → tsdown or Rolldown
-- webpack → Vite or Rolldown
-- `tsc` or `vue-tsc` → a faster type checker (TypeScript 7, tsrs, `bun check`), or type-aware lint and type check in one pass (Oxlint)
+- webpack or Create React App → Vite or Rolldown
+- `tsc` or `vue-tsc` → a faster type checker (latest TypeScript, tsrs, `bun check`), or type-aware lint and type check in one pass (Oxlint)
 - `tsx`, `ts-node` or a separate version manager → the runtime's built-in TypeScript support and one version pin
 - Husky and lint-staged → hk or Lefthook
 - jsdom mocks of layout, scrolling or focus → a real-browser test project (Vitest Browser Mode) for just those files
 - separate CI runtime, package-manager, install and cache steps → one pinned setup action; hand-rolled CI caching, affected-test selection or sharding → the task or test runner's built-in feature
 - an unmaintained runtime package → its maintained, smaller or faster successor (HTTP clients, dates, validation, CLI parsing, logging)
 
-Use current facts, not memory: check the installed version, release notes, deprecation notices, official migration guides and the package's repository. Examples age; the question is always what is better for this repo now.
+Use current facts, not memory: check the installed version, release notes, deprecation notices, official migration guides and the package's repository. The lists here age; the question is always what is better for this repo now.
 
 If nothing worth changing exists, say why in a few lines and stop.
 Never commit, push, publish, deploy or change secrets unless I ask.
@@ -38,7 +38,7 @@ For every direct dependency and separate tool in the workflow, check:
 - Performance: a measured slow phase, heavy startup, repeated work, or a published benchmark worth testing on this repo.
 - Upgrade path: official migration guide or codemod, feature parity, plugin escape hatches, and compatibility of the rest of the dependency graph.
 
-Produce a shortlist: current → proposed, job, reason, evidence (links or command output), known gaps, risk, and effort (S/M/L). Rank by payoff over risk and effort. Skip churn for its own sake. Include what you rejected and why.
+Produce a shortlist: current → proposed, job, reason, evidence (links or command output), known gaps, risk, and effort (S/M/L). Rank by payoff over risk and effort. Skip churn for its own sake. Include what you rejected and why, with one line for each listed swap that matches a tool here.
 
 Stop here and wait for me to pick.
 
@@ -56,13 +56,29 @@ CI and test runners get the same parity treatment. For example, when replacing h
 
 ## Traps by kind of swap
 
-- **Linter:** if only a few low-impact rules still need the old linter, name them, say what they would stop catching and ask whether to drop them with it. Where both must stay, turn off only the overlaps you verified.
-- **Formatter:** format twice and require a clean second diff. Check ignored regions, lockfiles and generated files for unwanted changes, and keep the reformat separate from every other edit.
-- **Bundler:** compare entries, export conditions, formats, externals, declarations, source maps and generated routes. Compare custom transforms and banners with minification off, so the minifier cannot hide a missing step. For a published package, test ESM and CJS imports from the packed tarball in a clean install, and type-check a consumer.
-- **Type checker:** compare the files checked and the diagnostics (codes and locations) on deliberate errors in a disposable copy, including a template-only error for Vue. Keep the old checker for emit, declarations or framework files the new one does not cover, and never bypass a peer dependency conflict.
+- **Linter:** if only a few low-impact rules still need the old linter, name them, say what they would stop catching and ask whether to drop them with it. Do not propose dropping the old linter when key checks or many rules depend on it, as in some Vue and Svelte setups. Where both must stay, turn off only the overlaps you verified.
+- **Formatter:** format twice and require a clean second diff. Check ignored regions, lockfiles and generated files for unwanted changes, and keep the reformat separate from every other edit. Once I have committed it, add that commit to `.git-blame-ignore-revs`.
+- **Bundler:** compare entries, export conditions, formats, externals, declarations, source maps and generated routes. Compare custom transforms and banners with minification off, so the minifier cannot hide a missing step. For a published package, test ESM and CJS imports from the packed tarball in a clean install, and type-check an `.mts` and a `.cts` consumer for the formats that ship types.
+- **Type checker:** compare the files checked and the diagnostics (codes and locations) on deliberate errors in a disposable copy, including a template-only error for Vue. Compare peak memory too: faster modes can use more. Keep the old checker for emit, declarations or framework files the new one does not cover, and never bypass a peer dependency conflict.
 - **TypeScript runner:** Node's built-in support only strips types: no type check, no enums, parameter properties, decorators or `.tsx`, no `tsconfig` path aliases. `ts-node` type-checks by default, so make sure something still checks those files. Compare output, watch restarts and exit codes for every script, shebang and loader path, and keep a version pin until the replacement gives the same version locally and in CI.
 - **Git hooks:** in a disposable clone, stage one edit and leave another unstaged in the same file. The old and new hooks must leave the same staged and unstaged diffs, both when the check passes and when it fails.
 - **Real-browser tests:** ask first, since this adds a browser to CI. Start with one file whose mocks could hide a bug you can name, reproduce that bug and see the test fail, and check that no test disappeared or runs twice.
+
+## Known swaps
+
+Starting points for step 2.3. "Latest" means the latest stable release. Read the migration guide for every major version between the installed one and the latest, and use only the points below that still apply. Many of these defaults change without an error.
+
+- **ESLint → Oxlint:** `npx @oxlint/migrate --details <flat config>`, plus `--type-aware` for typed rules. Convert a legacy `.eslintrc` to flat config first (`@eslint/migrate-config`). Rules with no native version run through `jsPlugins`; add plugins that live in this repo by hand. If ESLint stays for some rules, `eslint-plugin-oxlint` turns off the overlap.
+- **typescript-eslint and `tsc --noEmit` → one Oxlint run:** install `tsrs` next to `oxlint` and turn on `options.typeAware` and `options.typeCheck`. It type-checks only the files Oxlint lints, so keep a separate whole-project check unless the file lists match.
+- **`tsc` → `tsrs --noEmit`:** its version follows TypeScript's, so match the two. Try it with and without `--fast`. For Vue it needs `@vue/content-mapper` (check which dist-tag is compatible); keep `vue-tsc` until template errors match.
+- **Prettier → Oxfmt:** `oxfmt --migrate prettier`, once per directory with its own config. YAML, JSON5 and TOML configs must become JSON or JS first. Without the migration, line width defaults to 100 instead of 80. Set `sortPackageJson: false` unless the repo already sorted it. Keep Prettier for plugins and file types it does not support.
+- **Older Vite → latest:** object-form `manualChunks` is gone and the function form is deprecated: use `codeSplitting.groups`. Default browser targets are newer, so pin the old ones if we support them. Oxc and Lightning CSS now do the minifying, `esbuild.drop` moved to the minifier's `compress` options, and `esbuild` must be installed if a plugin still calls it. Check default imports from CommonJS packages, whose handling changed.
+- **Older Vitest → latest:** check the Vite and Node versions it requires first. `clearMocks` is on by default; inline projects inherit the root config; config files in parent directories are no longer found; unawaited async assertions fail (fix those tests). Coverage `include` and `exclude` match more strictly, so compare the reported files. JSON, JUnit and blob reports moved to `.vitest/`: update CI paths and anything reading stdout.
+- **Jest → Vitest:** move one directory at a time and keep both runners until results, test and snapshot counts match. Globals are off by default, which also stops Testing Library's automatic cleanup. A `vi.mock` factory must return every export, including `default`. Root `__mocks__` files load only after `vi.mock()`. `mockReset` restores the original implementation. Port custom transformers and snapshot serializers.
+- **tsup → tsdown:** preview with `npx tsdown-migrate --dry-run`. It installs an older version that still warns about tsup options: clear every warning before upgrading, because newer versions silently ignore them. Set `format` explicitly (the default is ESM, not CJS), and check `clean`, `target`, output file names and extensions. esbuild plugins need Rolldown versions, and splitting cannot be turned off.
+- **Rollup or a custom esbuild script → Rolldown:** move it to `rolldown.config.ts`, or tsdown for a library. Port hooks, banners and minifier settings one by one.
+- **`tsx` or `ts-node` → the runtime:** where Node's type stripping is not enough (see the trap above), try `oxnode` from `@oxc-node/cli`, with `oxnode watch` for watch mode. Keep `ts-node` where its type checking is relied on.
+- **Faked layout, scrolling or focus → Vitest Browser Mode:** `@vitest/browser-playwright` at the installed Vitest version, plus the renderer for the framework, in its own entry under `test.projects`.
 
 ## Report
 
