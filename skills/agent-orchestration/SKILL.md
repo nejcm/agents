@@ -95,7 +95,7 @@ runs; whether the change is runnable does.
 
 | Role | Routing |
 | ---- | ------- |
-| Planner | Fable, then Opus for complex or ambiguous plans; Opus or Sol for medium plans; Opus or Sonnet for simple task breakdowns |
+| Planner | Opus `xhigh` by default, including complex or ambiguous plans; Opus or Sol for medium plans; Sonnet for simple task breakdowns |
 | Builder | By risk tier |
 | Reviewer/Judge | Select from the author's family using the review routing below |
 | Verifier | Opus or Sol when computer-use is needed; Sonnet or Luna for CLI or API checks. Read-only; reports evidence, never fixes |
@@ -119,8 +119,8 @@ Use a fresh reviewer session with the requirements, artifact, and evidence.
 
 For mixed-family work, split review by authorship when the scopes are separable.
 For coupled changes, use one reviewer from each family and give both the full
-integration context. For unknown authorship or standalone reviews, prefer Fable,
-then Opus; report when cross-family independence cannot be established.
+integration context. For unknown authorship or standalone reviews, default to
+Opus; report when cross-family independence cannot be established.
 
 If the opposite family is unavailable, disclose it. Use a fresh, capable
 same-family reviewer only as a fallback and label the reduced independence.
@@ -138,16 +138,16 @@ advisory signals, not automatic model switches.
 | -------- | ----------------------------------------------------------------------------------------------------- |
 | `low`    | Mechanical, bounded, easily verified work: exploration, status, documentation, formatting, validation |
 | `medium` | Routine implementation, refactoring, and analysis                                                     |
-| `high`   | Architecture, planning, ambiguity, security, adversarial review, code review, difficult debugging     |
-| `xhigh`  | One narrow, high-stakes decision where extra reasoning has clear value  |
+| `high`   | Architecture, ambiguity, security, adversarial review, code review, difficult debugging               |
+| `xhigh`  | Planning, or one narrow, high-stakes decision where extra reasoning has clear value                   |
 | `max`    | Extra-depth execution for a bounded Builder task routed to Luna when latency and token cost are acceptable |
 
-Default the Planner to `high`. Builder and Reviewer/Judge effort come from the
+Default the Planner to `xhigh`. Builder and Reviewer/Judge effort come from the
 risk tier; a standalone review without one defaults to `high`. Pass the chosen effort
 explicitly on every dispatch, host-native subagents included (Claude `Agent`
 takes `effort`); an omitted effort runs at the host default, not the one chosen
 here. This section is the instruction a tool's "set effort only when asked"
-rule waits for. Use at most one automatic `xhigh` delegate. Use `max` only for an explicitly
+rule waits for. Besides the Planner, use at most one automatic `xhigh` delegate. Use `max` only for an explicitly
 requested, bounded Luna task; never select an unbounded host mode such as
 `ultracode`, or an effort that delegates on its own such as Codex `ultra`.
 Verify supported efforts for the resolved release and host rather than

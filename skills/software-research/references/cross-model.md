@@ -12,7 +12,7 @@ reviews its own output.
 Phases are sequential; the two sides of each phase run in parallel.
 
 1. **Independent research.** Dispatch the same research packet to one
-   Claude-family researcher (Fable, then Opus) and one GPT-family researcher
+   Claude-family researcher (Opus) and one GPT-family researcher
    (Sol). Each follows this skill's workflow and report structure in a
    read-only workspace with the same tool access. Researchers must not see
    each other's output, so their agreement means something.
