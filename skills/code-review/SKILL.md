@@ -138,8 +138,9 @@ Each smell reads _what it is_ → _how to fix_; match it against the diff:
 6. Tests: each behavioural fix's test fails with the fix reverted (in a scratch checkout, or say
    why it can't run); no global (fetch, timers, env) left patched. Mutation check, when the change
    adds a condition and the packet allows running tests, in the same scratch checkout: invert one
-   and run the suite; a mutation that stays green and changes observable behaviour is a finding
-   naming the missing test. Otherwise say why it was skipped.
+   and run the tests that cover it, then the full suite once only if any mutation stays green; one
+   that still stays green and changes observable behaviour is a finding naming the missing test.
+   Otherwise say why it was skipped.
 7. Ports: code copied across repos or modules behaves the same in each; list the differences.
 
 "Accepted" items are context, not a gag: re-raise one when the base's code or comments contradict
