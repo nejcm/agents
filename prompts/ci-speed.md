@@ -1,24 +1,46 @@
 ---
-description: Make a repo's CI as fast as possible without weakening checks, measuring every change
+description: Make a repo's CI safe, secure and well built, then as fast as that allows, measuring every change
 ---
 
 # CI speed
 
-Make this repo's CI as fast as possible without letting it lie. Target: a PR gets its result in under 1 minute at the median and under 2 at p95.
+Make this repo's CI safe, secure and well built, then as fast as that allows. Aim for a PR result in under 1 minute at the median and under 2 at p95, but treat every time in this file as a guide. Missing one with a sound pipeline is a fine result: say what holds it up and stop. Never bend a rule below to reach a number.
 
 ## Rules that outrank speed
 
+- Safety, security and good practice win every trade-off. If a faster option is less safe or harder to diagnose, take the slower one and say so.
 - The full suite runs before anything reaches main: in a merge queue, or, where there is none (personal repos), as a required PR check with "Require branches to be up to date before merging" on. Selection only narrows PR feedback.
 - Never hide failures. No retries, wider timeouts or skipped tests. A check that needs a retry has a bug; find it.
 - Never check less. Lint rules and required checks only stay or grow.
+- Never lose evidence. Keep full traces, logs, screenshots and reports for failures, above all for ones that only happen in CI.
+- Never weaken a security boundary: pinned actions, read-only permissions, secrets kept away from PR code, release jobs that restore no shared cache.
+- Test where it matters. Do not change the runner's architecture, OS or runtime for speed unless users run there too, or another job still covers the old one.
 
 ## Only chase meaningful gains
 
 This outranks the budgets and tool defaults below. Before building or benchmarking a change, estimate from the audit what it can cut from the time someone waits for: the PR result on its critical path, or the whole local check. Judge whether that is meaningful against how long it takes now and what the change costs to test and maintain: a few seconds matter on a 30-second run, not on a 5-minute one. Not meaningful: list it in one line as minor and move on, with no benchmark runs. Drop a change whose measured gain is not meaningful. Say in the report what bar you used. Fixes for CI that lies are not speed work and still apply.
 
-## Audit first
+## Audit practice first
 
-Pull the last 150 runs and split every job into waiting, setup and running, at p50 and p95. Fix the biggest bucket first.
+Read every workflow, the branch rules and the repo's security settings. List each gap with what could go wrong because of it. Fix these before any speed work. Checks that cannot be trusted are not worth making faster.
+
+- **Gate:** one final job, always run, that needs every lane and fails unless each one succeeded. That job is the required check. GitHub counts a skipped required job as passing, and leaves a required check pending forever when path filters skip its workflow, so never put `paths` or `paths-ignore` on a required workflow. Test the gate's condition against success, failure, cancelled and skipped.
+- **Skips:** list everything that lets a PR avoid a check: path filters, draft status, title or commit markers, `continue-on-error`. Docs can break tests that read them. A bot exemption must match something an outside contributor cannot fake.
+- **Main and releases:** the full suite runs on the merged commit before anything is tagged, published or deployed.
+- **Artifact:** publish the exact file that was tested. Check its version against the tag.
+- **Credentials:** the job that can publish or deploy installs no dependencies and runs no repo code. Use short-lived OIDC credentials over stored tokens. Secrets never reach fork PRs, and `pull_request_target` never checks out PR code.
+- **Workflows:** permissions are read-only by default and raised per job, third-party actions are pinned to a full commit SHA with something updating them, untrusted text such as PR titles never goes straight into a shell script, and every job has a timeout. Run `actionlint`.
+- **Network:** tests load nothing live: no CDN scripts, public APIs or unpinned downloads. Install it at a fixed version, and prove the swap changed nothing the tests measure.
+- **Dependencies:** installs use the frozen lockfile. Run the package manager's audit on every lockfile, fixtures and examples included, and separate what users receive from dev-only tools. Say which fixes are blocked and by what.
+- **Unwatched failures:** check the recent results of scheduled and post-merge workflows. A daily job that has been red for weeks is a finding.
+- **Free platform features:** secret scanning with push protection, dependency alerts, code scanning and private vulnerability reporting with a `SECURITY.md`. List those that are off.
+- **Order:** within a job, checks on what users receive come before checks on examples, and one failure must not hide an unrelated one.
+
+Settings on the hosting platform affect everyone: list the changes and ask before making them. Require the new gate only after it is on main, or every open PR is blocked by a check it cannot report.
+
+## Then audit time
+
+Pull the last 150 runs and split every job into waiting, setup and running, at p50 and p95. Fix the biggest bucket on the critical path first. A faster job that nobody waits for is not a gain.
 
 ## Measure every change
 
@@ -31,23 +53,25 @@ Pull the last 150 runs and split every job into waiting, setup and running, at p
 
 ## Budgets
 
+These are guides, not pass marks.
+
 - **Waiting, under 5 seconds:** cancel a PR's in-progress run when a new commit lands, but let runs on main finish: they seed the caches and file times. If waiting for hosted runners still misses the budget, propose warm self-hosted runners (never on a public repo) with their cost. No paid runner services.
 - **Setup, under 15 seconds:** bake the toolchain into the runner image where you control it. Get PR cache hits above 95% by seeding caches from main, and cache node_modules itself. Use a blobless clone (`filter: blob:none`).
 - **Setup steps:** where one setup step can replace separate runtime, package-manager, install and cache steps, use it, pinned to a commit SHA or exact release, never a floating major tag. It must keep the runtime matrix, version pins, lockfile policy, install flags and custom checks; leave separate any step it cannot reproduce.
 - **Task cache:** cache only expensive, repeatable steps with no external side effects, using the CI's cache step or a task runner already in the repo (Turborepo, Nx). Key on every input that changes the output: files, CLI arguments and declared environment variables. Prove a changed file and a changed variable each miss and match an uncached run, and that a hit restores outputs you deleted. Compare uncached, miss and hit wall time including restore and save; leave caching off if results differ or overhead wins nothing.
-- **Slowest job, under 35 seconds:** no required job waits on another, except a final one that only merges shard reports.
+- **Slowest job, under 35 seconds:** no required job waits on another, except the final gate and one that merges shard reports.
 - **Lint, under 1 second:** `bun lint`. It reads the existing `.oxlintrc.json`. Turn on every rule you can, one at a time, fixing what each finds. Never add disable comments to get green: leave the rule off and list it.
 - **Format, under 1 second:** `bun fmt`.
 - **Typecheck, under 5 seconds:** `bun check` on the latest TypeScript.
 - **Tests, under 30 seconds per shard:** `bun test`. Test files keep their `vitest` imports; once the package is gone, set `types` in `tsconfig.json` to include `bun` and `bun-types/vitest` (from `@types/bun`) or the typecheck fails. Isolate modules, not processes (`--isolate=modules`), reset state after every file, and run in random order (`--randomize`, replay a failure with `--seed`) to flush out leaks. Add `--parallel` only where it beats one process. Move setup that only some files need out of preload files.
-- **Install and scripts:** bun. Delete npm, yarn, pnpm, Prettier, ESLint, oxlint, Vitest and Jest. If a tool only exists in a canary, pin that exact canary.
+- **Install and scripts:** bun. Delete npm, yarn, pnpm, Prettier, ESLint, oxlint, Vitest and Jest. If a tool only exists in a canary, pin that exact canary, and never build or publish a release with it.
 - **Shards:** prefer more cores to more shards, match workers to cores, and give each shard its own throwaway database, ports and output paths. Shard only where it beats one machine, counting setup, the slowest shard, artifact transfer and merge; report runner minutes separately. Split any test file over 20 seconds.
 - **Shard balance:** run `--shard=<n>/<total> --timings=<file>`, with main recording file times on every full run (`--update-timings`). Every shard of a run, re-runs included, must read the same timings: with different copies the shards disagree on the split and silently skip files.
 - **Shard results:** write one report per shard (`--reporter=junit --reporter-outfile=<file>`) and collect them even when a shard fails. A final required job merges them and fails on a failed shard, a missing report, or any test file that did not run exactly once. Use fewer shards than test files: an empty shard exits 0 and writes no report. If coverage has a threshold, turn it off per shard and check it on the merged lcov.
 - **Fewer tests, on evidence:** file a ticket to log, for two weeks, every test failure fixed as a caught regression or a change detector, then delete the files that only detect change and ban their patterns in AGENTS.md. Never delete tests for authorization, privacy, migrations or concurrency.
 - **Shape:** run lint, typecheck, build and tests in parallel. Fold the small checks into one job that lists every failure. Seed a formatting, lint and type error separately and confirm the combined job reports all of them and still fails on a lone type error.
 - **Selection:** on PRs, run only the tests the diff can reach (without a merge queue, as a fast job beside the full suite): `bun test --changed=<merge base>`, with enough history fetched and the verified merge base, not a hard-coded branch. Keep the full suite on main and on a schedule, and keep any full-coverage job; changed-file coverage is not a substitute.
-- **Selection fallback:** `--changed` follows imports, so a change to a fixture, snapshot, `package.json` or another file read at runtime can select zero tests and still exit 0. List those inputs. Run the full suite when one changes, when the base is missing, and when zero tests are selected, unless the diff cannot affect tests (docs only). Then hide a real change from it on purpose and confirm CI goes red.
+- **Selection fallback:** `--changed` follows imports, so a change to a fixture, snapshot, `package.json` or another file read at runtime can select zero tests and still exit 0. List those inputs. Run the full suite when one changes, when the base is missing, and when zero tests are selected, unless you have proved the diff cannot affect tests. Do not assume that of docs. Then hide a real change from it on purpose and confirm CI goes red.
 - **Local, under 9 seconds:** hk hooks. Pre-commit formats and lints staged files; pre-push runs the same check as CI. A hook, not a line in AGENTS.md, because agents skip steps.
 - **Keep it fast:** fail any job that runs well over the time it achieved, with headroom for noise.
 
@@ -68,4 +92,13 @@ Use these in place of the `bun test` flags above.
 
 ## Delivery
 
-One small PR per change, with before and after numbers from real runs. Do everything you can without the user first; bring anything that needs an account, a secret or a bigger bill as one list with expected monthly cost. End with total CI time and cost, before and after, and the minor gains you did not pursue.
+One small PR per change, with before and after numbers from real runs. For a practice fix, give the risk it removes instead.
+
+Before calling it done:
+
+- Merge all the open changes into one throwaway branch and run CI on it. Changes that pass alone can fail or conflict together.
+- Seed a failure that the old CI missed and confirm the gate goes red.
+- Get a fresh reviewer who has not seen your reasoning to look for lost coverage, lost evidence and weakened security. Tell them good practice matters more than the time saved.
+- Say what cannot be tested before merging, such as the release workflow, and what to watch on its first run.
+
+Do everything you can without the user first; bring anything that needs an account, a secret or a bigger bill as one list with expected monthly cost. End with the practice gaps fixed and still open, the merge order and the steps to take after merging, total CI time and cost before and after, and the gains you did not pursue, with any you rejected as unsafe.
