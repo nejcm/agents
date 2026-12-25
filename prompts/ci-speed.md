@@ -90,6 +90,20 @@ Use these in place of the `bun test` flags above.
 - **Shards:** use `--reporter=blob` and `vitest run --merge-reports` with the original reporters and coverage settings. A missing report fails the job even if the merge succeeds. On one host, cap `--maxWorkers` per shard.
 - **Selection:** `vitest run --changed <merge base>`, with `test.forceRerunTriggers` for fixtures, generated inputs and shared config that the import graph misses, preserving existing and default triggers.
 
+## Independent review
+
+Have a fresh agent review every PR before it is merged or handed to me as ready. One review can cover several PRs; a final review looks at all the changes together. A PR that is unreviewed or has an open finding stays unmerged and says so in its description.
+
+- **Who:** a new session of a strong model from a different family than the one that made the changes, through a subagent or another agent CLI that is already installed and logged in. If none works, use a fresh session of the same family and say in the report what you tried. If you cannot start any reviewer, report the work as unreviewed.
+- **What it gets:** this prompt as the rules to check against, the full diff against the starting point (including uncommitted and new files), the before and after numbers with the CI run links or commands behind them, and every setting you changed outside the repo (branch protection, required checks, runners, secrets). Leave out your reasoning and your own verdict. It leaves the working tree alone and runs its checks in a disposable copy that includes your uncommitted changes, so give it write access to a temporary directory.
+- **Its job:** assume the speed was bought by cutting a corner, and find where. Check the numbers against the CI run logs and rerun the riskiest checks instead of trusting the report. Good practice matters more than the time saved. Look for bugs, security holes, bad practice and complexity the gain does not justify, and especially:
+  - tests, files, rules or required checks that no longer run, or can fail without turning CI red
+  - stale or wrong cache hits, and caches that untrusted PR code can write and main later reads
+  - secrets, wider token permissions or self-hosted runners exposed to PR code, and actions or images that are not pinned
+  - traces, logs, screenshots or reports for failures that are no longer kept
+  - state leaking between tests that share a process, and order-dependent passes
+- **Findings:** each needs a reproduction or the exact line that proves it. Fix the real ones at the cause, or revert the change; a gain that only exists because of the cut corner does not count. Measure again after a fix, and have the same reviewer, or a fresh session of the same model, check it. After two rounds, or if you disagree with a finding, leave the decision to me and list it as open.
+
 ## Delivery
 
 One small PR per change, with before and after numbers from real runs. For a practice fix, give the risk it removes instead.
@@ -98,7 +112,7 @@ Before calling it done:
 
 - Merge all the open changes into one throwaway branch and run CI on it. Changes that pass alone can fail or conflict together.
 - Seed a failure that the old CI missed and confirm the gate goes red.
-- Get a fresh reviewer who has not seen your reasoning to look for lost coverage, lost evidence and weakened security. Tell them good practice matters more than the time saved.
+- Get the final independent review above, on that combined branch.
 - Say what cannot be tested before merging, such as the release workflow, and what to watch on its first run.
 
-Do everything you can without the user first; bring anything that needs an account, a secret or a bigger bill as one list with expected monthly cost. End with the practice gaps fixed and still open, the merge order and the steps to take after merging, total CI time and cost before and after, and the gains you did not pursue, with any you rejected as unsafe.
+Do everything you can without the user first; bring anything that needs an account, a secret or a bigger bill as one list with expected monthly cost. End with the practice gaps fixed and still open, the merge order and the steps to take after merging, total CI time and cost before and after, and the gains you did not pursue, with any you rejected as unsafe. Add the independent review: which model did it, what it reran, what it found, and what is still open.

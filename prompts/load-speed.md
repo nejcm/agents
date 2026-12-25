@@ -58,6 +58,20 @@ For a Node, Bun, Deno or Worker server whose cold start people notice. Use local
 3. Trace a costly startup import to its callers and load it only in the route that needs it, keeping required initialization and error handling.
 4. Report startup, first request and their total for each route, labelled as local measurements. Reject a change that only moves the delay onto users, and never signal readiness earlier to improve the number.
 
+## Independent review
+
+When the tuning is done and before the report, have a fresh agent review all the changes together. Skip this if you kept no changes.
+
+- **Who:** a new session of a strong model from a different family than the one that made the changes, through a subagent or another agent CLI that is already installed and logged in. If none works, use a fresh session of the same family and say in the report what you tried. If you cannot start any reviewer, report the work as unreviewed.
+- **What it gets:** this prompt as the rules to check against, the full diff against the starting point (including uncommitted and new files), and the before and after numbers with the commands behind them. Leave out your reasoning and your own verdict. It leaves the working tree alone and runs its checks in a disposable copy that includes your uncommitted changes, so give it write access to a temporary directory.
+- **Its job:** assume the speed was bought by cutting a corner, and find where. Rerun the most important measurement and the riskiest checks instead of trusting the report. Look for bugs, security holes, bad practice and complexity the gain does not justify, and especially:
+  - lazy-loaded code with no loading or error state, or that fails when a deploy removes the old chunks
+  - private or per-user responses cached publicly, and stale content served after a deploy
+  - dropped styles, polyfills, registrations or initialization, changed load order, raised browser targets, and hydration errors
+  - analyzer reports, source maps or server-only code shipped to users, and weakened security headers
+  - a better metric without a better page: layout shift, or delay moved to the first interaction, a later route or the first request
+- **Findings:** each needs a reproduction or the exact line that proves it. Fix the real ones at the cause, or revert the change; a gain that only exists because of the cut corner does not count. Measure again after a fix, and have the same reviewer, or a fresh session of the same model, check it. After two rounds, or if you disagree with a finding, leave the decision to me and list it as open.
+
 ## Report
 
-Before and after for each route, cold and repeat: bytes, requests, FCP, LCP, time to first interaction. Keep bytes removed separate from bytes only deferred to a later route. List what you tried and reverted, any cost moved elsewhere, and when the tuning should be revisited.
+Before and after for each route, cold and repeat: bytes, requests, FCP, LCP, time to first interaction. Keep bytes removed separate from bytes only deferred to a later route. List what you tried and reverted, any cost moved elsewhere, and when the tuning should be revisited. Add the independent review: which model did it, what it reran, what it found, and what is still open.

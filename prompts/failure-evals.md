@@ -34,10 +34,23 @@ Run each case at least 5 times on the current config and record the failure rate
 - Keep a change only if the target score rises and no other case drops.
 - Add a few cases that pass today as regression guards.
 
+## Independent review
+
+When the iterating is done and before the report, have a fresh agent review the result. Skip this if no change is worth applying.
+
+- **Who:** a new session of a strong model from a different family than the one that made the changes, through a subagent or another agent CLI that is already installed and logged in. If none works, use a fresh session of the same family and say in the report what you tried. If you cannot start any reviewer, report the work as unreviewed.
+- **What it gets:** this prompt as the rules to check against, the diff of the config, cases and graders since the baseline, and the saved results with the commands behind them. Leave out your reasoning and your own verdict. It leaves the working tree alone and works in a disposable copy that includes your uncommitted changes, so give it write access to a temporary directory.
+- **Its job:** assume the score rose without the agent getting better, and find where. Regrade a sample of saved runs by hand instead of trusting the report. Look especially for:
+  - text that gives away a fixture or its answer, and held-out cases that were used for tuning
+  - graders that were loosened, or that pass a wrong result
+  - hard cases dropped, reruns picked, or gains within noise
+  - changes that weaken permissions or safety rules, and secrets or personal data left in fixtures
+- **Findings:** each needs a saved run or the exact line that proves it. Fix the real ones or drop the change, rerun the affected cases, and have the same reviewer, or a fresh session of the same model, check it. After two rounds, or if you disagree with a finding, leave the decision to me and list it as open.
+
 ## Time budget
 
-Get one case working end to end first, then fan out. Save results to disk after every run so a hit limit or restart loses nothing, and leave enough time to write the report.
+Get one case working end to end first, then fan out. Save results to disk after every run so a hit limit or restart loses nothing, and leave enough time for the review and the report.
 
 ## Report
 
-Per case: baseline and final pass rate with run counts, on the tuned and held-out sets. List the changes worth applying as a diff, the ones that did not help, the dropped cases, and how to rerun the eval. Do not apply anything to my live config without asking.
+Per case: baseline and final pass rate with run counts, on the tuned and held-out sets. List the changes worth applying as a diff, the ones that did not help, the dropped cases, how to rerun the eval, and the independent review: which model did it, what it regraded, what it found, and what is still open. Do not apply anything to my live config without asking.

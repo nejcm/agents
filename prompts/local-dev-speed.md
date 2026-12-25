@@ -47,6 +47,20 @@ Typical causes, shown for Vite; use the equivalent in other stacks:
 
 Anything else that ranks high gets the same treatment: find the cause, make one change, prove it.
 
+## Independent review
+
+When the tuning is done and before the report, have a fresh agent review all the changes together. Skip this if you kept no changes.
+
+- **Who:** a new session of a strong model from a different family than the one that made the changes, through a subagent or another agent CLI that is already installed and logged in. If none works, use a fresh session of the same family and say in the report what you tried. If you cannot start any reviewer, report the work as unreviewed.
+- **What it gets:** this prompt as the rules to check against, the full diff against the starting point (including uncommitted and new files), the before and after numbers with the commands behind them, and anything you changed outside the repo. Leave out your reasoning and your own verdict. It leaves the working tree alone and runs its checks in a disposable copy that includes your uncommitted changes, so give it write access to a temporary directory.
+- **Its job:** assume the speed was bought by cutting a corner, and find where. Rerun the most important measurement and the riskiest checks instead of trusting the report. Look for bugs, security holes, bad practice and complexity the gain does not justify, and especially:
+  - checks that hooks, watch mode or agent output no longer run or report, and failures that exit 0
+  - stale caches that hide an edit, a dependency update or a change in a linked workspace package
+  - dev behaving differently from the production build, so bugs show up only after a deploy
+  - a dev server exposed to the network, disabled install or integrity protections, and secrets in logs or caches
+  - setup that works only on this machine or operating system
+- **Findings:** each needs a reproduction or the exact line that proves it. Fix the real ones at the cause, or revert the change; a gain that only exists because of the cut corner does not count. Measure again after a fix, and have the same reviewer, or a fresh session of the same model, check it. After two rounds, or if you disagree with a finding, leave the decision to me and list it as open.
+
 ## Report
 
-Before and after medians for each step (cold and warm), what you changed, what you tried and reverted, any cost moved elsewhere, when the tuning should be revisited, and any migration worth considering.
+Before and after medians for each step (cold and warm), what you changed, what you tried and reverted, any cost moved elsewhere, when the tuning should be revisited, any migration worth considering, and the independent review: which model did it, what it reran, what it found, and what is still open.
