@@ -1,23 +1,14 @@
 ---
-description: Replace agent-facing prose with code/lints/tests, then ablation-test what remains
+description: Replace agent-facing prose with code/lints/tests and leave AGENTS.md as an index of docs
 ---
 
-Audit all unstructured agent-facing text in this repo (AGENTS.md, skills, cursor rules, architecture/spec markdown docs) and replace as much of it as possible with executable code, types, lints, and tests. Then prove empirically what text actually earns its context window.
+Audit all unstructured agent-facing text in this repo (AGENTS.md, skills, cursor rules, architecture/spec markdown docs) and replace as much of it as possible with executable code, types, lints, and tests.
 
 1. Inventory: list every doc, rule, and skill file, its byte size, and classify each claim into:
 
    - Restates code or types (delete)
    - Mechanically enforceable (convert into a linter, compiler check, typed API, or test, then delete the prose)
    - Irreducible judgment call (candidate to keep, only if concise)
-2. Prune and enforce: move enforceable rules into CI/lints/tests first, delete the dead prose, and shrink root instructions to only what automated checks cannot catch. A new check's error message names what to use instead. Before deleting the prose it replaces, show in temporary files that the banned case fails, the recommended one passes and a legitimate use outside its scope still passes, then remove those files. If existing code breaks the new check widely, stop on that rule and give me a rollout plan; do not add suppressions or leave CI red.
-3. Run a blinded ablation eval before keeping any remaining instructions/skills:
-
-   - Pick 1 to 2 representative real tasks from this repo with an objective rubric and stress tests.
-   - Pre-register a prune rule before running (for example: drop the larger text set unless its median beats the smaller set by at least 2 points).
-   - Run 3 fresh isolated replicates per condition on clean commits, branched from the step 2 result, that differ ONLY in the text under test:
-     - A: full current instructions/skills
-     - B: domain-only instructions
-     - C: minimal root instructions only (0 skills/extra docs)
-   - Audit transcripts for leaks (verify which files were actually opened vs just sitting in the system prompt).
-   - Grade blinded diffs + built artifacts only (strip branch names, SHAs, and notes) using a separate judge model + automated probe tests.
-4. Report the scorecard, which docs/skills were never opened, where extra text hurt or helped, and delete everything that fails the pre-registered prune rule. Turn any recurring failure modes into tests or lints, not new prose.
+2. Prune and enforce: move enforceable rules into CI/lints/tests first, delete the dead prose, and shrink root instructions to only what automated checks cannot catch. A new check's error message names what to use instead. Before deleting the prose it replaces, show in temporary files that the banned case fails, the recommended one passes and a legitimate use outside its scope still passes, then remove those files. If existing code breaks the new check widely, stop on that rule and give me a rollout plan; do not add suppressions or leave CI red. Do not add prose that describes or names the new checks.
+3. Lay out what is left: AGENTS.md holds a one or two line description of the repo, only the traps an agent must see before it could know to look them up, and links to topic docs, each saying when to read it. Detail goes in those docs; link existing ones instead of copying them. Use plain links, not `@` imports.
+4. Report first: bytes before and after, for always-loaded text and for all agent text. Both must shrink. If either did not, say so in the first line and do not open a PR.
